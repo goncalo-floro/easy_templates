@@ -34,7 +34,7 @@ python main.py
 
 Se o comando `python` não existir, usa `python3 main.py` (macOS e Linux) ou `py main.py` (Windows).
 
-A app abre no browser e corre só no teu computador. Para a abrires numa janela própria, usa `python main.py --app`.
+A app abre no browser e corre só no teu computador.
 
 ## O que faz
 

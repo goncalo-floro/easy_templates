@@ -13,7 +13,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     wchar_t *slash = length && length < SIZE ? wcsrchr(folder, L'\\') : NULL;
     if (slash) *slash = 0;
     swprintf(python, SIZE, L"%ls\\python\\pythonw.exe", folder);
-    swprintf(command, 3 * SIZE, L"\"%ls\" -I -X utf8 \"%ls\\app\\iniciar.py\" --app", python, folder);
+    swprintf(command, 3 * SIZE, L"\"%ls\" -I -X utf8 \"%ls\\app\\iniciar.py\"", python, folder);
 
     if (!slash || !CreateProcessW(python, command, NULL, NULL, FALSE, 0, NULL, folder, &startup, &process)) {
         MessageBoxW(NULL, L"N\u00e3o encontrei os ficheiros da aplica\u00e7\u00e3o.\n\n"

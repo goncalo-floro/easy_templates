@@ -29,7 +29,7 @@ find . -name __pycache__ -type d -prune -exec rm -rf {} +
 
 # Aplicação
 cd "$root"
-cp -r main.py easy_templates docs templates myTemplates LICENSE windows/iniciar.py "$dir/app/"
+cp -r easy_templates docs templates myTemplates LICENSE windows/iniciar.py "$dir/app/"
 find "$dir/app" -name __pycache__ -type d -prune -exec rm -rf {} +
 sed 's/$/\r/' windows/LEIA-ME.txt > "$dir/LEIA-ME.txt"
 
