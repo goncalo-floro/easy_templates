@@ -1,6 +1,6 @@
 {
   "name": "App full-stack",
-  "description": "Backend e frontend no mesmo repositório. Baseado no HACKATHON_2627_2.",
+  "description": "Backend e frontend no mesmo repositório.",
   "tags": [
     "web",
     "docker"

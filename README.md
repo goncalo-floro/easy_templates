@@ -69,3 +69,7 @@ python tests/browser.py
 ```
 
 Com o GitHub Actions ativo na conta, `.github/workflows/testes.yml` corre os dois em Windows, macOS e Linux.
+
+## Licença
+
+[MIT](LICENSE).

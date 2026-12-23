@@ -1,6 +1,6 @@
 {
   "name": "Sistema de microserviços",
-  "description": "Vários serviços juntos num repositório. Baseado no RUA-Backend-Services.",
+  "description": "Vários serviços juntos num repositório.",
   "tags": [
     "backend",
     "docker"

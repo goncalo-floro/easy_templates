@@ -1,6 +1,6 @@
 {
   "name": "Microserviço Python",
-  "description": "Serviço Python com Docker e testes. Baseado em cinco serviços do Estádio do Dragão.",
+  "description": "Serviço Python com Docker e testes.",
   "tags": [
     "backend",
     "python",
