@@ -215,6 +215,27 @@ def use_site_templates(page, url):
     expect(row).to_have_count(0)
 
 
+def check_counter(page, url):
+    """Com o endereço do GitHub Pages, mas tudo respondido aqui: não conta visitas a sério."""
+    asked = []
+
+    def answer(route):
+        asked.append(route.request.url)
+        route.fulfill(json={"value": 1234}, headers={"Access-Control-Allow-Origin": "*"})
+
+    def site(route):
+        response = route.fetch(url=route.request.url.replace("https://goncalo-floro.github.io/easy_templates/", url))
+        route.fulfill(response=response)
+
+    page.route("https://abacus.jasoncameron.dev/**", answer)
+    page.route("https://goncalo-floro.github.io/**", site)
+    page.goto("https://goncalo-floro.github.io/easy_templates/")
+    expect(page.locator("#visits")).to_contain_text("visitas")
+    page.reload()
+    expect(page.locator("#visits")).to_contain_text("visitas")
+    assert [u.split("/")[3] for u in asked] == ["hit", "get"], asked
+
+
 def run_site(playwright, name):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SiteHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -237,6 +258,11 @@ def run_site(playwright, name):
                     use_site_without_folders(page, url, expected, home)
                 use_site_templates(page, url)
                 check_sizes(page, url, picker=False)
+                expect(page.locator("#visits")).to_be_hidden()  # fora do site publicado não conta
+                check_counter(page, url)
+                if os.environ.get("SHOT"):
+                    page.set_viewport_size({"width": 1366, "height": 768})
+                    page.screenshot(path=os.environ["SHOT"])
                 assert not errors, errors
         print(f"OK site em {name} {browser.version}, {sys.platform}", flush=True)
     finally:

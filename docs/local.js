@@ -1,6 +1,6 @@
 "use strict";
 // Versão do site (GitHub Pages): faz no browser o que o servidor Python faz na versão local.
-// Nada sai do computador da pessoa. As regras são as mesmas de easy_templates/*.py.
+// Pastas, projetos e templates não saem do computador da pessoa. As regras são as mesmas de easy_templates/*.py.
 const Local = (() => {
   const fail = message => { throw new Error(message); };
 

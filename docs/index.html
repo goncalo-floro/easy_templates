@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://abacus.jasoncameron.dev">
   <meta name="description" content="Cria a estrutura de pastas de um projeto a partir de um template.">
   <!-- A versão Python preenche o token. No GitHub Pages fica assim, e a app corre só no browser. -->
   <meta name="token" content="%TOKEN%">
@@ -22,6 +22,7 @@
     </nav>
   </header>
   <main id="view" tabindex="-1"></main>
+  <footer id="visits" hidden></footer>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="picker" aria-label="Escolher pasta"></dialog>
   <script src="local.js"></script>

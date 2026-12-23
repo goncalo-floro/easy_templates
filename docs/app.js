@@ -324,13 +324,28 @@ function scanView() {
     try { state.groups = (await api("scan", { path: path.value, single })).groups; state.single = single; } catch (e) { state.groups = null; error.textContent = e.message; }
     draw();
   };
-  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, "Detetar projetos parecidos"), el("p", { className: "soft" }, "Indica a pasta onde guardas os projetos. A app junta os que têm a mesma organização e propõe um template. Só lê nomes de pastas e ficheiros, nunca o conteúdo." + (web ? " Nada sai do teu computador." : ""))),
+  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, "Detetar projetos parecidos"), el("p", { className: "soft" }, "Indica a pasta onde guardas os projetos. A app junta os que têm a mesma organização e propõe um template. Só lê nomes de pastas e ficheiros, nunca o conteúdo." + (web ? " Os nomes não saem do teu computador." : ""))),
     el("form", { className: "scan", onsubmit: e => { e.preventDefault(); run(false); } }, web ? (Local.canPick ? webFolder("Pasta", () => run(false)) : filesFolder(() => run(false))) : folderField("Pasta", path, p => { state.scanPath = p; }), error,
       el("div", { className: "row" }, el("button", { className: "main" }, "Comparar projetos"), button("Usar esta pasta como modelo", () => run(true)))), results);
   draw();
   // Se a pasta já está autorizada, compara logo, sem pedir nada.
   if (web && !state.groups) Local.allowed().then(yes => { if (yes && results.isConnected) run(false); }, () => {});
 }
+
+// ---------- contador de visitas (só no site) ----------
+// Conta uma visita por sessão do browser. Se o serviço falhar, o contador não aparece.
+async function countVisit() {
+  const session = { get() { try { return sessionStorage.getItem("counted"); } catch { return null; } }, set() { try { sessionStorage.setItem("counted", "1"); } catch { /* conta outra vez */ } } };
+  try {
+    const response = await fetch(`https://abacus.jasoncameron.dev/${session.get() ? "get" : "hit"}/goncalo-floro.github.io/easy_templates`, { credentials: "omit", referrerPolicy: "no-referrer" });
+    const { value } = await response.json();
+    if (!response.ok || !Number.isInteger(value)) return;
+    session.set();
+    $("#visits").textContent = `${value.toLocaleString("pt-PT")} ${value === 1 ? "visita" : "visitas"}`;
+    $("#visits").hidden = false;
+  } catch { /* sem contador */ }
+}
+if (web && location.hostname.endsWith(".github.io")) countVisit();
 
 // ---------- navegação ----------
 const views = { novo: newView, creator: creatorView, meus: mineView, detetar: scanView };

@@ -115,6 +115,7 @@ dialog .folders { height: 300px; overflow: auto; border: 1px solid var(--line); 
 dialog .folders button { display: block; width: 100%; text-align: left; border: 0; background: none; font-weight: 500; padding: .35rem .5rem; }
 dialog .folders button:hover { background: var(--pick); }
 .path { overflow-wrap: anywhere; font-weight: 600; margin-top: .6rem; }
+#visits { position: fixed; right: 0; bottom: 0; background: var(--manila); color: var(--manila-ink); border: 1px solid var(--manila-edge); border-width: 1px 0 0 1px; border-radius: 9px 0 0 0; padding: .2rem .8rem; font-size: .84rem; font-weight: 600; }
 #toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: var(--cabinet); color: #fff; padding: .6rem 1.1rem; border-radius: 6px; max-width: calc(100vw - 2rem); }
 #toast:empty { display: none; }
 

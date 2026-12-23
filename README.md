@@ -8,11 +8,13 @@ Cria a estrutura de pastas de um projeto a partir de um template, na pasta que e
 
 ## Duas formas de usar
 
-**No browser, sem instalar nada.** O site vive em `docs/` e corre todo no browser: nada sai do teu computador.
+**No browser, sem instalar nada.** O site vive em `docs/` e corre todo no browser: as tuas pastas, projetos e templates não saem do teu computador.
 
 - **Chrome e Edge no computador:** escolhes a pasta, autorizas, e os projetos são criados lá.
 - **Outros browsers:** o projeto vem num `.zip`.
 - Os teus templates ficam guardados no browser. Podes exportá-los e importá-los.
+
+O contador de visitas usa o [Abacus](https://abacus.jasoncameron.dev), um serviço externo gratuito. Conta uma visita por sessão e não recebe nada do que fazes no site.
 
 Para o publicar: **Settings → Pages → Deploy from a branch**, branch `main`, pasta `/docs`.
 
