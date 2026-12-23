@@ -1,0 +1,137 @@
+"""Servidor local. Só aceita pedidos deste computador e desta página."""
+import json
+import os
+import secrets
+import string
+import subprocess
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from .builder import create_project
+from .scanner import scan
+from .store import Store
+from .tree import TemplateError
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEB = os.path.join(ROOT, "web")
+STATIC = {"/app.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml"}
+MAX_BODY = 5_000_000
+
+
+def browse(path):
+    """Subpastas de uma pasta, para a janela de escolher o destino."""
+    path = os.path.abspath(os.path.expanduser(path or "~"))
+    if not os.path.isdir(path):
+        raise TemplateError("Essa pasta não existe.")
+    try:
+        folders = [e.name for e in os.scandir(path) if not e.name.startswith(".") and e.is_dir()]
+    except OSError:
+        raise TemplateError("Não tenho permissão para abrir essa pasta.") from None
+    above = os.path.dirname(path)
+    drives = [f"{c}:\\" for c in string.ascii_uppercase if os.path.exists(f"{c}:\\")] if os.name == "nt" else ["/"]
+    return {"path": path, "parent": above if above != path else None, "sep": os.sep,
+            "folders": sorted(folders, key=str.lower), "home": os.path.expanduser("~"), "drives": drives}
+
+
+def open_folder(path):
+    if os.name == "nt":
+        os.startfile(path)  # noqa: S606
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def _send(self, status, body, kind):
+        self.send_response(status)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, data, status=200):
+        self._send(status, json.dumps(data, ensure_ascii=False).encode(), "application/json")
+
+    def _local(self):
+        # Um site aberto noutro separador não pode usar esta app para mexer no disco.
+        port = self.server.server_port
+        return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+    def do_GET(self):
+        if not self._local():
+            return self._json({"error": "Pedido recusado."}, 403)
+        path = self.path.split("?")[0]
+        if path == "/":
+            with open(os.path.join(WEB, "index.html"), encoding="utf-8") as file:
+                return self._send(200, file.read().replace("%TOKEN%", self.server.token).encode(), "text/html")
+        if path in STATIC:
+            with open(os.path.join(WEB, path[1:]), "rb") as file:
+                return self._send(200, file.read(), STATIC[path])
+        self._json({"error": "Não encontrado."}, 404)
+
+    def do_POST(self):
+        if not self._local() or not secrets.compare_digest(
+                self.headers.get("X-Token", "").encode(), self.server.token.encode()):
+            return self._json({"error": "A app foi reiniciada. Atualiza a página."}, 403)
+        action = getattr(self, "api_" + self.path.removeprefix("/api/"), None)
+        if not action or not self.path.startswith("/api/"):
+            return self._json({"error": "Não encontrado."}, 404)
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 <= size <= MAX_BODY:
+                self.close_connection = True
+                raise TemplateError("O pedido é demasiado grande.")
+            data = json.loads(self.rfile.read(size) or b"{}")
+            if not isinstance(data, dict):
+                raise TemplateError("Pedido inválido.")
+            self._json(action(data))
+        except TemplateError as error:
+            self._json({"error": str(error)}, 400)
+        except (ValueError, TypeError, AttributeError, KeyError):
+            self._json({"error": "Pedido inválido."}, 400)
+        except OSError as error:
+            self._json({"error": f"Erro de disco: {error.strerror or error}"}, 500)
+
+    def api_templates(self, data):
+        found, warnings = self.server.store.list()
+        return {"templates": found, "warnings": warnings}
+
+    def api_save(self, data):
+        return self.server.store.save(data["template"], data.get("id"))
+
+    def api_delete(self, data):
+        self.server.store.delete(data["id"])
+        return {}
+
+    def api_browse(self, data):
+        return browse(data.get("path"))
+
+    def api_scan(self, data):
+        return {"groups": scan(data["path"], bool(data.get("single")))}
+
+    def api_create(self, data):
+        template = self.server.store.get(data["source"], data["id"])
+        result = create_project(template, data["parent"], data["name"], data.get("description", ""),
+                                bool(data.get("gitkeep")), bool(data.get("git")))
+        self.server.created.add(result["path"])
+        return result
+
+    def api_open(self, data):
+        if data["path"] not in self.server.created:
+            raise TemplateError("Só abro pastas criadas nesta sessão.")
+        open_folder(data["path"])
+        return {}
+
+
+def make_server(port=8765, mine_dir=None):
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.token = secrets.token_urlsafe(24)
+    server.store = Store(os.path.join(ROOT, "templates"), mine_dir or os.path.join(ROOT, "myTemplates"))
+    server.created = set()
+    return server

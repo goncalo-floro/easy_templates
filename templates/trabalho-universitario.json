@@ -1,0 +1,58 @@
+{
+  "name": "Trabalho universitário",
+  "description": "Trabalho de uma cadeira: enunciado, pesquisa, relatório e entregas no seu sítio.",
+  "tags": [
+    "estudo"
+  ],
+  "tree": [
+    {
+      "type": "dir",
+      "name": "enunciado",
+      "note": "O que o professor pediu",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "pesquisa",
+      "note": "Artigos e apontamentos",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "relatorio",
+      "note": "",
+      "children": [
+        {
+          "type": "dir",
+          "name": "imagens",
+          "note": "",
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "apresentacao",
+      "note": "",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "codigo",
+      "note": "",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "entregas",
+      "note": "Versões finais entregues",
+      "children": []
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "note": "",
+      "content": "# {{nome}}\n\n{{descricao}}\n"
+    }
+  ]
+}

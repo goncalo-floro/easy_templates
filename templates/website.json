@@ -1,0 +1,59 @@
+{
+  "name": "Website",
+  "description": "Site simples em HTML, CSS e JavaScript, sem ferramentas de build.",
+  "tags": [
+    "web"
+  ],
+  "tree": [
+    {
+      "type": "dir",
+      "name": "css",
+      "note": "",
+      "children": [
+        {
+          "type": "file",
+          "name": "style.css",
+          "note": "",
+          "content": ""
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "js",
+      "note": "",
+      "children": [
+        {
+          "type": "file",
+          "name": "script.js",
+          "note": "",
+          "content": ""
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "img",
+      "note": "Imagens e ícones",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "fonts",
+      "note": "Tipos de letra",
+      "children": []
+    },
+    {
+      "type": "file",
+      "name": "index.html",
+      "note": "",
+      "content": "<!DOCTYPE html>\n<html lang=\"pt\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>{{nome}}</title>\n  <link rel=\"stylesheet\" href=\"css/style.css\">\n</head>\n<body>\n  <h1>{{nome}}</h1>\n  <script src=\"js/script.js\"></script>\n</body>\n</html>\n"
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "note": "",
+      "content": "# {{nome}}\n\n{{descricao}}\n"
+    }
+  ]
+}

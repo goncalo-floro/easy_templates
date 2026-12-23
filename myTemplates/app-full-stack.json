@@ -1,0 +1,147 @@
+{
+  "name": "App full-stack",
+  "description": "Backend e frontend no mesmo repositório, com demo e documentação. Baseado no HACKATHON_2627_2.",
+  "tags": [
+    "web",
+    "docker"
+  ],
+  "tree": [
+    {
+      "type": "dir",
+      "name": "backend",
+      "note": "",
+      "children": [
+        {
+          "type": "dir",
+          "name": "app",
+          "note": "",
+          "children": [
+            {
+              "type": "dir",
+              "name": "api",
+              "note": "",
+              "children": []
+            },
+            {
+              "type": "dir",
+              "name": "schemas",
+              "note": "",
+              "children": []
+            },
+            {
+              "type": "dir",
+              "name": "storage",
+              "note": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "dir",
+          "name": "fixtures",
+          "note": "",
+          "children": []
+        },
+        {
+          "type": "dir",
+          "name": "tests",
+          "note": "",
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "frontend",
+      "note": "",
+      "children": [
+        {
+          "type": "dir",
+          "name": "src",
+          "note": "",
+          "children": [
+            {
+              "type": "dir",
+              "name": "api",
+              "note": "",
+              "children": []
+            },
+            {
+              "type": "dir",
+              "name": "features",
+              "note": "Uma pasta por funcionalidade",
+              "children": []
+            },
+            {
+              "type": "dir",
+              "name": "lib",
+              "note": "",
+              "children": []
+            },
+            {
+              "type": "dir",
+              "name": "ui",
+              "note": "Componentes reutilizáveis",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "demo",
+      "note": "",
+      "children": [
+        {
+          "type": "dir",
+          "name": "scenarios",
+          "note": "",
+          "children": []
+        },
+        {
+          "type": "dir",
+          "name": "seed",
+          "note": "",
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "docs",
+      "note": "",
+      "children": []
+    },
+    {
+      "type": "file",
+      "name": "docker-compose.yml",
+      "note": "",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": ".dockerignore",
+      "note": "",
+      "content": ".git\nnode_modules\n.venv\n.env\n"
+    },
+    {
+      "type": "file",
+      "name": ".env.example",
+      "note": "",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": ".gitignore",
+      "note": "",
+      "content": "__pycache__/\n*.pyc\n.venv/\n.env\nnode_modules/\ndist/\n"
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "note": "",
+      "content": "# {{nome}}\n\n{{descricao}}\n"
+    }
+  ]
+}

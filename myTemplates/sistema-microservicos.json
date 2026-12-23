@@ -1,0 +1,109 @@
+{
+  "name": "Sistema de microserviços",
+  "description": "Repositório que junta vários serviços, com broker, proxy e monitorização. Baseado no RUA-Backend-Services e no MagicLook.",
+  "tags": [
+    "backend",
+    "docker"
+  ],
+  "tree": [
+    {
+      "type": "dir",
+      "name": "services",
+      "note": "Um serviço por pasta, ou submódulos Git",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "docker-config",
+      "note": "",
+      "children": [
+        {
+          "type": "dir",
+          "name": "grafana",
+          "note": "",
+          "children": [
+            {
+              "type": "dir",
+              "name": "dashboards",
+              "note": "",
+              "children": []
+            },
+            {
+              "type": "dir",
+              "name": "provisioning",
+              "note": "",
+              "children": [
+                {
+                  "type": "dir",
+                  "name": "dashboards",
+                  "note": "",
+                  "children": []
+                },
+                {
+                  "type": "dir",
+                  "name": "datasources",
+                  "note": "",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "dir",
+          "name": "mosquitto",
+          "note": "",
+          "children": []
+        },
+        {
+          "type": "dir",
+          "name": "nginx",
+          "note": "",
+          "children": []
+        },
+        {
+          "type": "dir",
+          "name": "prometheus",
+          "note": "",
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "k6",
+      "note": "Testes de carga",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "docs",
+      "note": "",
+      "children": []
+    },
+    {
+      "type": "file",
+      "name": "docker-compose.yml",
+      "note": "",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": ".env.example",
+      "note": "",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": ".gitignore",
+      "note": "",
+      "content": ".env\n*.pem\n*.key\n"
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "note": "",
+      "content": "# {{nome}}\n\n{{descricao}}\n"
+    }
+  ]
+}

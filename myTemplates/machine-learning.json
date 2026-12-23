@@ -1,0 +1,103 @@
+{
+  "name": "Machine learning",
+  "description": "Dados, experiências e resultados separados. Baseado no IAA_projeto, com os scripts e as pastas de resultados arrumados em vez de soltos na raiz.",
+  "tags": [
+    "dados",
+    "python"
+  ],
+  "tree": [
+    {
+      "type": "dir",
+      "name": "data",
+      "note": "",
+      "children": [
+        {
+          "type": "dir",
+          "name": "raw",
+          "note": "Dados originais, nunca editar",
+          "children": []
+        },
+        {
+          "type": "dir",
+          "name": "processed",
+          "note": "",
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "notebooks",
+      "note": "Exploração",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "src",
+      "note": "",
+      "children": [
+        {
+          "type": "dir",
+          "name": "features",
+          "note": "",
+          "children": []
+        },
+        {
+          "type": "dir",
+          "name": "models",
+          "note": "",
+          "children": []
+        },
+        {
+          "type": "dir",
+          "name": "plots",
+          "note": "",
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "results",
+      "note": "Uma subpasta por experiência",
+      "children": [
+        {
+          "type": "dir",
+          "name": "baseline",
+          "note": "",
+          "children": []
+        },
+        {
+          "type": "dir",
+          "name": "figures",
+          "note": "",
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "docs",
+      "note": "",
+      "children": []
+    },
+    {
+      "type": "file",
+      "name": "requirements.txt",
+      "note": "",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": ".gitignore",
+      "note": "",
+      "content": "__pycache__/\n*.pyc\n.venv/\n.env\n.ipynb_checkpoints/\ndata/raw/*\n!data/raw/.gitkeep\n"
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "note": "",
+      "content": "# {{nome}}\n\n{{descricao}}\n"
+    }
+  ]
+}

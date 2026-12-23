@@ -1,1 +1,37 @@
-# easy_templates
+# Easy Templates
+
+Cria a estrutura de pastas de um projeto a partir de um template, na pasta que escolheres.
+
+## Começar
+
+Precisas de Python 3.9 ou mais recente. Não há nada para instalar.
+
+```bash
+python main.py
+```
+
+A app abre no browser e corre só no teu computador.
+
+## O que faz
+
+- **Novo projeto:** escolhes um template, dás nome e descrição, escolhes a pasta de destino e a app cria tudo lá. Nunca escreve por cima de uma pasta que já exista.
+- **Template Creator:** montas pastas e ficheiros, com uma descrição para o template e para cada pasta, e conteúdo inicial para os ficheiros.
+- **myTemplates:** os teus templates. Podes usar, editar, duplicar, apagar, exportar e importar.
+- **Detetar parecidos:** indicas a pasta onde tens os projetos e a app junta os que têm a mesma organização e propõe um template. Só lê nomes, nunca o conteúdo dos ficheiros.
+
+## Variáveis
+
+Funcionam nos nomes e no conteúdo dos ficheiros: `{{nome}}`, `{{slug}}`, `{{descricao}}`, `{{data}}` e `{{ano}}`.
+
+## Onde ficam os templates
+
+- `templates/`: gerais, iguais para toda a gente.
+- `myTemplates/`: os teus, um ficheiro JSON cada. Faz commit para os teres noutro computador.
+
+Quem clonar o repositório recebe também os que estão em `myTemplates/`. Para começar do zero, basta apagar esses ficheiros.
+
+## Testes
+
+```bash
+python -m unittest
+```

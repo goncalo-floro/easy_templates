@@ -1,0 +1,130 @@
+{
+  "name": "Microserviço Python",
+  "description": "Serviço Python com Docker, testes e GitHub Actions. Baseado em cinco serviços do Estádio do Dragão (Alert, Congestion, Map, Ticket e WaitTime).",
+  "tags": [
+    "backend",
+    "python",
+    "docker"
+  ],
+  "tree": [
+    {
+      "type": "dir",
+      "name": ".github",
+      "note": "",
+      "children": [
+        {
+          "type": "dir",
+          "name": "workflows",
+          "note": "Build e deploy",
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "config",
+      "note": "",
+      "children": [
+        {
+          "type": "file",
+          "name": "__init__.py",
+          "note": "",
+          "content": ""
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "db",
+      "note": "",
+      "children": [
+        {
+          "type": "file",
+          "name": "__init__.py",
+          "note": "",
+          "content": ""
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "services",
+      "note": "",
+      "children": [
+        {
+          "type": "file",
+          "name": "__init__.py",
+          "note": "",
+          "content": ""
+        }
+      ]
+    },
+    {
+      "type": "dir",
+      "name": "tests",
+      "note": "",
+      "children": [
+        {
+          "type": "file",
+          "name": "__init__.py",
+          "note": "",
+          "content": ""
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "main.py",
+      "note": "",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": "schemas.py",
+      "note": "",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": "requirements.txt",
+      "note": "",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": "Dockerfile",
+      "note": "",
+      "content": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"main.py\"]\n"
+    },
+    {
+      "type": "file",
+      "name": ".dockerignore",
+      "note": "",
+      "content": ".git\n.venv\n__pycache__\n.env\ntests\n"
+    },
+    {
+      "type": "file",
+      "name": ".env.example",
+      "note": "Variáveis necessárias, sem valores secretos",
+      "content": ""
+    },
+    {
+      "type": "file",
+      "name": "sonar-project.properties",
+      "note": "",
+      "content": "sonar.projectKey={{slug}}\nsonar.sources=.\nsonar.exclusions=tests/**\nsonar.tests=tests\n"
+    },
+    {
+      "type": "file",
+      "name": ".gitignore",
+      "note": "",
+      "content": "__pycache__/\n*.pyc\n.venv/\n.env\n"
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "note": "",
+      "content": "# {{nome}}\n\n{{descricao}}\n"
+    }
+  ]
+}

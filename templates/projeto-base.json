@@ -1,0 +1,39 @@
+{
+  "name": "Projeto base",
+  "description": "O mínimo para começar qualquer projeto: documentação, recursos e código separados.",
+  "tags": [
+    "geral"
+  ],
+  "tree": [
+    {
+      "type": "dir",
+      "name": "docs",
+      "note": "Notas e documentação",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "assets",
+      "note": "Imagens, sons e outros recursos",
+      "children": []
+    },
+    {
+      "type": "dir",
+      "name": "src",
+      "note": "Código",
+      "children": []
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "note": "",
+      "content": "# {{nome}}\n\n{{descricao}}\n"
+    },
+    {
+      "type": "file",
+      "name": ".gitignore",
+      "note": "",
+      "content": ".DS_Store\n.env\n"
+    }
+  ]
+}
