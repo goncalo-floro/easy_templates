@@ -2,13 +2,15 @@
 
 Cria a estrutura de pastas de um projeto a partir de um template, na pasta que escolheres.
 
+**Experimenta em https://goncalo-floro.github.io/easy_templates/**, sem instalar nada.
+
 ![Demonstração: criar um projeto, fazer um template e detetar projetos parecidos](demo/demo.gif)
 
 [Ver em vídeo, com mais qualidade](demo/demo.mp4)
 
 ## Duas formas de usar
 
-**No browser, sem instalar nada.** O site vive em `docs/` e corre todo no browser: as tuas pastas, projetos e templates não saem do teu computador.
+**No browser, sem instalar nada.** O [site](https://goncalo-floro.github.io/easy_templates/) corre todo no browser: as tuas pastas, projetos e templates não saem do teu computador.
 
 - **Chrome e Edge no computador:** escolhes a pasta, autorizas, e os projetos são criados lá.
 - **Outros browsers:** o projeto vem num `.zip`.
@@ -16,7 +18,7 @@ Cria a estrutura de pastas de um projeto a partir de um template, na pasta que e
 
 O contador de visitas usa o [Abacus](https://abacus.jasoncameron.dev), um serviço externo gratuito. Conta uma visita por sessão e não recebe nada do que fazes no site.
 
-Para o publicar: **Settings → Pages → Deploy from a branch**, branch `main`, pasta `/docs`.
+Os ficheiros do site estão em `docs/`. O GitHub Pages publica-os a partir do branch `main`.
 
 **No computador, com Python.** Funciona com qualquer browser, guarda os templates em ficheiros e pode iniciar o repositório Git.
 
