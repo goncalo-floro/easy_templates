@@ -1,16 +1,20 @@
 """Usa a app como uma pessoa, em cada browser. Uso: python tests/browser.py [chromium firefox webkit]"""
+import http.server
 import json
 import os
 import shutil
 import sys
 import tempfile
 import threading
+import zipfile
 
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from easy_templates.builder import create_project  # noqa: E402
 from easy_templates.server import make_server  # noqa: E402
+from easy_templates.tree import clean_template  # noqa: E402
 
 SIZES = [(320, 568), (390, 844), (768, 1024), (1024, 768), (1366, 768), (2560, 1440)]
 PAGES = ["novo", "creator", "meus", "detetar"]
@@ -79,7 +83,7 @@ def use_app(page, url, home):
     expect(page.locator(".item").first).to_be_visible()
 
 
-def check_sizes(page, url):
+def check_sizes(page, url, picker=True):
     for width, height in SIZES:
         page.set_viewport_size({"width": width, "height": height})
         for name in PAGES:
@@ -87,6 +91,8 @@ def check_sizes(page, url):
             expect(page.locator("nav a[aria-current]")).to_have_attribute("href", "#" + name)
             extra = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
             assert extra <= 0, f"{name} sai {extra}px do ecrã em {width}x{height}"
+        if not picker:
+            continue
         page.goto(url + "#novo")
         button(page, "Escolher pasta…").click()
         expect(page.locator(".folders button").first).to_be_visible()
@@ -94,6 +100,149 @@ def check_sizes(page, url):
         assert box["x"] >= 0 and box["y"] >= 0 and box["x"] + box["width"] <= width and box["y"] + box["height"] <= height, \
             f"janela de pastas cortada em {width}x{height}: {box}"
         page.get_by_role("button", name="Cancelar").click()
+
+
+class SiteHandler(http.server.SimpleHTTPRequestHandler):
+    """Serve docs/ em /easy_templates/, como o GitHub Pages."""
+    def translate_path(self, path):
+        path = path.split("?")[0]
+        if not path.startswith("/easy_templates/"):
+            return os.path.join(ROOT, "nao-existe")
+        return os.path.join(ROOT, "docs", *path[len("/easy_templates/"):].split("/"))
+
+    def log_message(self, *args):
+        pass
+
+
+# A janela de escolher pastas não se controla num teste: devolve uma pasta verdadeira do armazenamento do browser.
+FAKE_PICKER = """window.showDirectoryPicker = async () => {
+  const root = await navigator.storage.getDirectory();
+  return root.getDirectoryHandle("Os meus projetos", { create: true });
+};"""
+MAKE_PROJECTS = """async () => {
+  const top = await showDirectoryPicker();
+  for (const name of ["Jogo A", "Jogo B"]) {
+    const project = await top.getDirectoryHandle(name, { create: true });
+    for (const folder of ["assets", "src", "proj-files"]) await project.getDirectoryHandle(folder, { create: true });
+    await project.getFileHandle("project.godot", { create: true });
+  }
+}"""
+READ_PROJECT = """async name => {
+  const out = {};
+  const walk = async (dir, path) => { for await (const [n, h] of dir.entries())
+    h.kind === "directory" ? (out[path + n + "/"] = null, await walk(h, path + n + "/")) : out[path + n] = await (await h.getFile()).text(); };
+  await walk(await (await showDirectoryPicker()).getDirectoryHandle(name), "");
+  return out;
+}"""
+
+
+def python_result(home):
+    with open(os.path.join(ROOT, "docs", "templates.json"), encoding="utf-8") as file:
+        template = clean_template(next(t for t in json.load(file) if t["id"] == "jogo-godot"))
+    path = create_project(template, home, "Ação já", 'Com "aspas"')["path"]
+    out = {}
+    for folder, dirs, files in os.walk(path):
+        base = os.path.relpath(folder, path).replace(os.sep, "/") + "/"
+        base = "" if base == "./" else base
+        out.update({base + d + "/": None for d in dirs})
+        for name in files:
+            with open(os.path.join(folder, name), encoding="utf-8") as file:
+                out[base + name] = file.read()
+    return out
+
+
+def fill_project(page):
+    page.get_by_role("button", name="Jogo Godot").click()
+    page.get_by_label("Nome do projeto").fill("Ação já")
+    page.get_by_label("Descrição").fill('Com "aspas"')
+
+
+def use_site_with_folders(page, url, expected):
+    page.goto(url)
+    page.evaluate(MAKE_PROJECTS)
+    fill_project(page)
+    create = page.get_by_role("button", name="Criar projeto")
+    create.click()
+    expect(page.locator(".error")).to_have_text("Escolhe primeiro uma pasta.")
+    button(page, "Escolher pasta…").click()
+    expect(page.locator(".chosen")).to_have_text("Os meus projetos")
+    create.click()
+    expect(page.locator(".done")).to_contain_text("Os meus projetos/Ação já")
+    assert page.evaluate(READ_PROJECT, "Ação já") == expected
+    fill_project(page)
+    create.click()
+    expect(page.locator(".error")).to_contain_text("Já existe")
+    # A pasta fica lembrada e a comparação corre sozinha
+    page.goto(url + "#detetar")
+    page.reload()
+    expect(page.locator(".names li")).to_have_count(3)
+
+
+def use_site_without_folders(page, url, expected, home):
+    page.goto(url)
+    fill_project(page)
+    with page.expect_download() as download:
+        page.get_by_role("button", name="Descarregar .zip").click()
+    path = os.path.join(home, "projeto.zip")
+    download.value.save_as(path)
+    with zipfile.ZipFile(path) as file:
+        assert file.testzip() is None
+        found = {n[len("Ação já/"):]: None if n.endswith("/") else file.read(n).decode() for n in file.namelist()}
+    found.pop("")
+    assert found == expected, found
+    projects = os.path.join(home, "Projetos")
+    for name in ("A", "B"):
+        os.makedirs(os.path.join(projects, name, "src"))
+        for file_name in ("project.godot", "src/x.gd"):
+            open(os.path.join(projects, name, file_name), "w").close()
+    page.goto(url + "#detetar")
+    page.locator("input[type=file]").set_input_files(projects)
+    expect(page.locator(".names li")).to_have_count(2)
+
+
+def use_site_templates(page, url):
+    page.goto(url + "#creator")
+    page.get_by_label("Nome", exact=True).fill("Do site")
+    button(page, "Guardar template").click()
+    row = page.locator(".list > li", has=page.get_by_role("heading", name="Do site", exact=True))
+    expect(row).to_have_count(1)
+    page.reload()
+    row.get_by_role("button", name="Editar").click()
+    page.get_by_label("Nome", exact=True).fill("Do site 2")
+    button(page, "Guardar template").click()
+    row = page.locator(".list > li", has=page.get_by_role("heading", name="Do site 2", exact=True))
+    row.get_by_role("button", name="Apagar").click()
+    expect(row).to_have_count(0)
+
+
+def run_site(playwright, name):
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SiteHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/easy_templates/"
+    browser = getattr(playwright, name).launch()
+    try:
+        # O acesso a pastas só existe no Chromium; os outros usam sempre o .zip.
+        for folders in ([True, False] if name == "chromium" else [False]):
+            with tempfile.TemporaryDirectory() as home:
+                page = browser.new_context(viewport={"width": 1366, "height": 768}).new_page()
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+                page.on("dialog", lambda dialog: dialog.accept())
+                page.add_init_script(FAKE_PICKER if folders else "delete window.showDirectoryPicker;")
+                expected = python_result(home)
+                if folders:
+                    use_site_with_folders(page, url, expected)
+                else:
+                    use_site_without_folders(page, url, expected, home)
+                use_site_templates(page, url)
+                check_sizes(page, url, picker=False)
+                assert not errors, errors
+        print(f"OK site em {name} {browser.version}, {sys.platform}", flush=True)
+    finally:
+        browser.close()
+        server.shutdown()
+        server.server_close()
 
 
 def run(playwright, name):
@@ -124,3 +273,4 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         for browser_name in sys.argv[1:] or ["chromium", "firefox", "webkit"]:
             run(p, browser_name)
+            run_site(p, browser_name)

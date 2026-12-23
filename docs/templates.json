@@ -1,0 +1,577 @@
+[
+ {
+  "id": "app-full-stack",
+  "name": "App full-stack",
+  "description": "Backend e frontend no mesmo repositório.",
+  "tags": [
+   "web",
+   "docker"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "backend",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "frontend",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "docs",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "docker-compose.yml",
+    "note": "",
+    "content": ""
+   },
+   {
+    "type": "file",
+    "name": ".gitignore",
+    "note": "",
+    "content": "__pycache__/\n*.pyc\n.venv/\n.env\nnode_modules/\ndist/\n"
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "app-python",
+  "name": "App Python",
+  "description": "Aplicação Python com testes e dependências.",
+  "tags": [
+   "python"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "src",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "tests",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "main.py",
+    "note": "Ponto de entrada",
+    "content": "def main():\n    print(\"Olá!\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+   },
+   {
+    "type": "file",
+    "name": "requirements.txt",
+    "note": "",
+    "content": ""
+   },
+   {
+    "type": "file",
+    "name": ".gitignore",
+    "note": "",
+    "content": "__pycache__/\n*.pyc\n.venv/\n.env\n"
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n\n## Executar\n\n```bash\npython -m pip install -r requirements.txt\npython main.py\n```\n"
+   }
+  ]
+ },
+ {
+  "id": "arranjos-musicais",
+  "name": "Arranjos musicais",
+  "description": "Pautas de um espetáculo.",
+  "tags": [
+   "música"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "rascunhos",
+    "note": "Uma pasta por música",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "pautas_final",
+    "note": "PDFs prontos a distribuir",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "ideia-de-jogo",
+  "name": "Ideia de jogo",
+  "description": "História, personagens e arte antes de haver código.",
+  "tags": [
+   "jogo",
+   "escrita"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "arte",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "historia",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "personagens",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "jogo-godot",
+  "name": "Jogo Godot",
+  "description": "Jogo em Godot.",
+  "tags": [
+   "jogo",
+   "godot"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "assets",
+    "note": "Recursos usados pelo jogo",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "proj-files",
+    "note": "Originais editáveis, ignorados pelo Godot",
+    "children": [
+     {
+      "type": "file",
+      "name": ".gdignore",
+      "note": "",
+      "content": ""
+     }
+    ]
+   },
+   {
+    "type": "dir",
+    "name": "src",
+    "note": "Cenas e scripts",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "project.godot",
+    "note": "",
+    "content": "config_version=5\n\n[application]\n\nconfig/name=\"{{nome}}\"\n"
+   },
+   {
+    "type": "file",
+    "name": ".gitignore",
+    "note": "",
+    "content": ".godot/\nbuild/\n"
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "jogo-pygame",
+  "name": "Jogo Pygame",
+  "description": "Jogo em Pygame.",
+  "tags": [
+   "jogo",
+   "python"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "game",
+    "note": "Lógica do jogo",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "maps",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "sprites",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "main.py",
+    "note": "",
+    "content": "import pygame\n\n\ndef main():\n    pygame.init()\n    ecra = pygame.display.set_mode((960, 540))\n    relogio = pygame.time.Clock()\n    a_correr = True\n    while a_correr:\n        for evento in pygame.event.get():\n            if evento.type == pygame.QUIT:\n                a_correr = False\n        ecra.fill((20, 24, 36))\n        pygame.display.flip()\n        relogio.tick(60)\n    pygame.quit()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+   },
+   {
+    "type": "file",
+    "name": "requirements.txt",
+    "note": "",
+    "content": "pygame\n"
+   },
+   {
+    "type": "file",
+    "name": ".gitignore",
+    "note": "",
+    "content": "__pycache__/\n*.pyc\n.venv/\n.env\n"
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n\n## Executar\n\n```bash\npython -m pip install -r requirements.txt\npython main.py\n```\n"
+   }
+  ]
+ },
+ {
+  "id": "jogo-web-3d",
+  "name": "Jogo web 3D",
+  "description": "Jogo no browser, pronto para o GitHub Pages.",
+  "tags": [
+   "jogo",
+   "web"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "docs",
+    "note": "O jogo, publicado no GitHub Pages",
+    "children": [
+     {
+      "type": "file",
+      "name": "index.html",
+      "note": "",
+      "content": "<!DOCTYPE html>\n<html lang=\"pt\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{nome}}</title>\n</head>\n<body>\n  <script type=\"module\" src=\"main.js\"></script>\n</body>\n</html>\n"
+     },
+     {
+      "type": "file",
+      "name": "main.js",
+      "note": "",
+      "content": ""
+     }
+    ]
+   },
+   {
+    "type": "dir",
+    "name": "documentos",
+    "note": "Enunciado e entregas",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "machine-learning",
+  "name": "Machine learning",
+  "description": "Dados, código e resultados separados.",
+  "tags": [
+   "dados",
+   "python"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "data",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "notebooks",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "src",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "results",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "requirements.txt",
+    "note": "",
+    "content": ""
+   },
+   {
+    "type": "file",
+    "name": ".gitignore",
+    "note": "",
+    "content": "__pycache__/\n*.pyc\n.venv/\n.env\n.ipynb_checkpoints/\n"
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "microservico-python",
+  "name": "Microserviço Python",
+  "description": "Serviço Python com Docker e testes.",
+  "tags": [
+   "backend",
+   "python",
+   "docker"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "tests",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "main.py",
+    "note": "",
+    "content": ""
+   },
+   {
+    "type": "file",
+    "name": "requirements.txt",
+    "note": "",
+    "content": ""
+   },
+   {
+    "type": "file",
+    "name": "Dockerfile",
+    "note": "",
+    "content": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY main.py .\nCMD [\"python\", \"main.py\"]\n"
+   },
+   {
+    "type": "file",
+    "name": ".env.example",
+    "note": "Variáveis necessárias, sem valores secretos",
+    "content": ""
+   },
+   {
+    "type": "file",
+    "name": ".gitignore",
+    "note": "",
+    "content": "__pycache__/\n*.pyc\n.venv/\n.env\n"
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "projeto-base",
+  "name": "Projeto base",
+  "description": "O mínimo para começar qualquer projeto.",
+  "tags": [
+   "geral"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "src",
+    "note": "Código",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "docs",
+    "note": "Notas e documentação",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "sistema-microservicos",
+  "name": "Sistema de microserviços",
+  "description": "Vários serviços juntos num repositório.",
+  "tags": [
+   "backend",
+   "docker"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "services",
+    "note": "Um serviço por pasta",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "docker-config",
+    "note": "Broker, proxy e monitorização",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "docker-compose.yml",
+    "note": "",
+    "content": ""
+   },
+   {
+    "type": "file",
+    "name": ".env.example",
+    "note": "",
+    "content": ""
+   },
+   {
+    "type": "file",
+    "name": ".gitignore",
+    "note": "",
+    "content": ".env\n*.pem\n*.key\n"
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "trabalho-universitario",
+  "name": "Trabalho universitário",
+  "description": "Trabalho de uma cadeira, do enunciado à entrega.",
+  "tags": [
+   "estudo"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "enunciado",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "relatorio",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "dir",
+    "name": "codigo",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ },
+ {
+  "id": "website",
+  "name": "Website",
+  "description": "Site simples em HTML, CSS e JavaScript.",
+  "tags": [
+   "web"
+  ],
+  "tree": [
+   {
+    "type": "dir",
+    "name": "css",
+    "note": "",
+    "children": [
+     {
+      "type": "file",
+      "name": "style.css",
+      "note": "",
+      "content": ""
+     }
+    ]
+   },
+   {
+    "type": "dir",
+    "name": "js",
+    "note": "",
+    "children": [
+     {
+      "type": "file",
+      "name": "script.js",
+      "note": "",
+      "content": ""
+     }
+    ]
+   },
+   {
+    "type": "dir",
+    "name": "img",
+    "note": "",
+    "children": []
+   },
+   {
+    "type": "file",
+    "name": "index.html",
+    "note": "",
+    "content": "<!DOCTYPE html>\n<html lang=\"pt\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>{{nome}}</title>\n  <link rel=\"stylesheet\" href=\"css/style.css\">\n</head>\n<body>\n  <h1>{{nome}}</h1>\n  <script src=\"js/script.js\"></script>\n</body>\n</html>\n"
+   },
+   {
+    "type": "file",
+    "name": "README.md",
+    "note": "",
+    "content": "# {{nome}}\n\n{{descricao}}\n"
+   }
+  ]
+ }
+]

@@ -38,7 +38,7 @@ button.plain:hover { text-decoration: underline; }
 button.danger { color: var(--danger); }
 button:disabled { opacity: .5; cursor: default; }
 .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
-label.field { display: grid; gap: .3rem; font-weight: 600; }
+label.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; font-weight: 600; }
 label.field .soft { font-weight: 400; }
 input[type=text], textarea { font: inherit; font-weight: 400; color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: .5rem .65rem; width: 100%; min-width: 0; }
 textarea { resize: vertical; min-height: 4.5rem; }
@@ -53,6 +53,8 @@ textarea { resize: vertical; min-height: 4.5rem; }
 .pick button[aria-pressed=true] { background: var(--pick); border-left-color: var(--folder); font-weight: 700; }
 form { display: grid; gap: 1.15rem; }
 form > div { scroll-margin: 1.5rem; }
+.chosen { font-weight: 600; overflow-wrap: anywhere; }
+input[type=file] { font: inherit; font-weight: 400; width: 100%; min-width: 0; }
 .field > .row { margin-top: .5rem; }
 
 /* A pasta aberta: o que vai ser criado */
@@ -104,7 +106,7 @@ button.fold:disabled { opacity: 1; }
 
 .group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem; padding: 1.75rem 0; border-top: 1px solid var(--line); align-items: start; }
 .group ul.names { margin: .6rem 0 1rem; padding-left: 1.1rem; } .group .open { position: static; }
-.scan { display: grid; gap: .8rem; max-width: 640px; margin-bottom: 2rem; }
+.scan { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; max-width: 640px; margin-bottom: 2rem; }
 .done { scroll-margin: 1.5rem; border-left: 4px solid var(--folder); background: var(--pick); padding: .8rem 1rem; display: grid; gap: .5rem; overflow-wrap: anywhere; }
 
 dialog { color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; width: min(560px, calc(100vw - 2rem)); padding: 1.3rem; }

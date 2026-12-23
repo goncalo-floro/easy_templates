@@ -2,11 +2,23 @@
 
 Cria a estrutura de pastas de um projeto a partir de um template, na pasta que escolheres.
 
-![Demonstração: criar um projeto, fazer um template e detetar projetos parecidos](docs/demo.gif)
+![Demonstração: criar um projeto, fazer um template e detetar projetos parecidos](demo/demo.gif)
 
-[Ver em vídeo, com mais qualidade](docs/demo.mp4)
+[Ver em vídeo, com mais qualidade](demo/demo.mp4)
 
-## Começar
+## Duas formas de usar
+
+**No browser, sem instalar nada.** O site vive em `docs/` e corre todo no browser: nada sai do teu computador.
+
+- **Chrome e Edge no computador:** escolhes a pasta, autorizas, e os projetos são criados lá.
+- **Outros browsers:** o projeto vem num `.zip`.
+- Os teus templates ficam guardados no browser. Podes exportá-los e importá-los.
+
+Para o publicar: **Settings → Pages → Deploy from a branch**, branch `main`, pasta `/docs`.
+
+**No computador, com Python.** Funciona com qualquer browser, guarda os templates em ficheiros e pode iniciar o repositório Git.
+
+## Começar com Python
 
 Precisas de Python 3.9 ou mais recente. Não há nada para instalar.
 
@@ -32,7 +44,8 @@ Funcionam nos nomes e no conteúdo dos ficheiros: `{{nome}}`, `{{slug}}`, `{{des
 
 ## Onde ficam os templates
 
-- `templates/`: gerais, iguais para toda a gente.
+- `docs/templates.json`: os que aparecem no site. É uma lista à parte: o que guardares em `myTemplates/` não vai para lá.
+- `templates/`: gerais da versão Python, iguais para toda a gente.
 - `myTemplates/`: os teus, um ficheiro JSON cada. Faz commit para os teres noutro computador.
 
 Quem clonar o repositório recebe também os que estão em `myTemplates/`. Para começar do zero, basta apagar esses ficheiros.

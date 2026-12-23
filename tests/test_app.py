@@ -78,6 +78,16 @@ class BuilderTest(Base):
             create_project(t, self.dir, t["source"] + "-" + t["id"], "Descrição")
 
 
+class SiteTest(Base):
+    def test_site_templates_work_and_hide_project_names(self):
+        with open(os.path.join(ROOT, "docs", "templates.json"), encoding="utf-8") as f:
+            templates = json.load(f)
+        self.assertEqual(len({t["id"] for t in templates}), len(templates))
+        for t in templates:
+            self.assertNotIn("Baseado", t["description"])
+            create_project(clean_template(t), self.dir, t["id"], "Descrição")
+
+
 class StoreTest(Base):
     def test_save_update_delete(self):
         store = Store(os.path.join(self.dir, "g"), os.path.join(self.dir, "m"))

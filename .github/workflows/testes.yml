@@ -2,7 +2,7 @@ name: Testes
 
 on:
   push:
-    paths-ignore: ["docs/**", "README.md"]
+    paths-ignore: ["demo/**", "README.md"]
   workflow_dispatch:
 
 permissions:

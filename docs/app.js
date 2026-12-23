@@ -2,6 +2,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const view = $("#view"), picker = $("#picker");
 const token = $("meta[name=token]").content;
+const web = token.startsWith("%"); // site no GitHub Pages, sem servidor Python
 const state = { templates: [], draft: null, draftId: null, dirty: false, chosen: null, form: {}, scanPath: "", groups: null };
 
 // ---------- base ----------
@@ -18,6 +19,7 @@ function el(tag, props = {}, ...children) {
 const button = (text, onclick, className = "") => el("button", { type: "button", className, onclick }, text);
 
 async function api(action, data = {}) {
+  if (web) return Local.run(action, data);
   let response;
   try {
     response = await fetch("/api/" + action, { method: "POST", headers: { "X-Token": token, "Content-Type": "application/json" }, body: JSON.stringify(data) });
@@ -50,12 +52,13 @@ function count(tree) {
 
 // ---------- árvore só de leitura ----------
 const slugify = s => s.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "projeto";
-function fillName(text, project, description) {
+const VARIABLES = /\{\{\s*(nome|slug|descricao|data|ano)\s*\}\}/g;
+function projectValues(project, description) {
   const today = new Date(), pad = n => String(n).padStart(2, "0");
-  const values = { nome: project, slug: slugify(project), descricao: description, ano: String(today.getFullYear()),
+  return { nome: project, slug: slugify(project), descricao: description, ano: String(today.getFullYear()),
     data: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}` };
-  return text.replace(/\{\{\s*(nome|slug|descricao|data|ano)\s*\}\}/g, (_, key) => values[key]);
 }
+const fillName = (text, project, description) => { const values = projectValues(project, description); return text.replace(VARIABLES, (_, key) => values[key]); };
 // Pastas fechadas. Só muda o que se vê, nunca o template.
 const closed = new WeakSet();
 const inside = n => n.children.length === 1 ? "1 item" : n.children.length + " itens";
@@ -113,6 +116,23 @@ function folderField(label, input, onpick) {
     })));
 }
 
+// No site, a pasta é escolhida na janela do próprio browser.
+function webFolder(label, onpick) {
+  const name = el("span", { className: "chosen" }), hint = el("p", { className: "soft small" });
+  const show = () => {
+    name.replaceChildren(...Local.folderName ? [el("span", { className: "ico dir" }), Local.folderName] : ["Nenhuma pasta escolhida"]);
+    choose.textContent = Local.folderName ? "Mudar pasta…" : "Escolher pasta…";
+  };
+  const choose = button("", attempt(async () => { if (await Local.pick()) { show(); onpick(); } }));
+  hint.textContent = "O browser pede-te autorização. Se recusar a pasta Documentos ou Transferências, escolhe uma lá dentro.";
+  show();
+  return el("div", { className: "field" }, el("strong", {}, label), el("div", { className: "row" }, name, choose), hint);
+}
+function filesFolder(onpick) {
+  const input = el("input", { type: "file", webkitdirectory: true, onchange: () => { Local.useFiles(input.files); onpick(); } });
+  return el("label", { className: "field" }, "Pasta", input, el("span", { className: "soft small" }, "O browser pode chamar a isto “carregar”, mas os ficheiros não saem do teu computador."));
+}
+
 // ---------- novo projeto ----------
 function newView() {
   const form = state.form;
@@ -123,7 +143,8 @@ function newView() {
   const parent = el("input", { type: "text", value: form.parent, placeholder: "Pasta onde guardas os projetos", autocomplete: "off", spellcheck: false });
   const gitkeep = el("input", { type: "checkbox", checked: form.gitkeep ?? true }), git = el("input", { type: "checkbox", checked: form.git ?? false });
   const error = el("p", { className: "error", role: "alert" }), done = el("div"), info = el("div"), preview = el("div"), list = el("div", { className: "pick" });
-  const submit = el("button", { className: "main" }, "Criar projeto");
+  const asZip = web && !Local.canPick;
+  const submit = el("button", { className: "main" }, asZip ? "Descarregar .zip" : "Criar projeto");
   const chosen = () => state.templates.find(t => keyOf(t) === state.chosen);
 
   const update = () => {
@@ -151,8 +172,8 @@ function newView() {
       if (!t) throw new Error("Escolhe um template.");
       const r = await api("create", { source: t.source, id: t.id, name: name.value, description: description.value, parent: parent.value, gitkeep: gitkeep.checked, git: git.checked });
       remember.set("parent", parent.value.trim());
-      done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, "Projeto criado"), el("span", {}, r.path),
-        r.warning && el("span", {}, r.warning), el("div", {}, button("Abrir pasta", attempt(() => api("open", { path: r.path }))))));
+      done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, r.zip ? "Projeto descarregado" : "Projeto criado"), el("span", {}, r.path),
+        r.warning && el("span", {}, r.warning), !web && el("div", {}, button("Abrir pasta", attempt(() => api("open", { path: r.path }))))));
       name.value = ""; description.value = ""; update();
       done.scrollIntoView({ block: "nearest" });
     } catch (e) { error.textContent = e.message; }
@@ -162,9 +183,10 @@ function newView() {
   view.replaceChildren(el("div", { className: "new" }, list,
     el("form", { onsubmit: create }, info,
       el("label", { className: "field" }, "Nome do projeto", name), el("label", { className: "field" }, "Descrição", description),
-      folderField("Criar em", parent, update),
+      asZip ? el("p", { className: "soft" }, "Este browser não deixa um site criar pastas, por isso o projeto vem num .zip. No Chrome ou no Edge do computador é criado diretamente na tua pasta.")
+        : web ? webFolder("Criar em", () => { error.textContent = ""; }) : folderField("Criar em", parent, update),
       el("label", { className: "check" }, gitkeep, el("span", {}, "Guardar pastas vazias no Git ", el("span", { className: "soft" }, "(põe um .gitkeep em cada uma)"))),
-      el("label", { className: "check" }, git, "Iniciar repositório Git"), error, el("div", {}, submit), done), preview));
+      !web && el("label", { className: "check" }, git, "Iniciar repositório Git"), error, el("div", {}, submit), done), preview));
 }
 
 // ---------- template creator ----------
@@ -245,11 +267,14 @@ function creatorView() {
 }
 
 // ---------- myTemplates ----------
-function download(t) {
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  el("a", { href: url, download: filename }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function exportTemplate(t) {
   const data = { name: t.name, description: t.description, tags: t.tags, tree: t.tree };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-  el("a", { href: url, download: t.id + ".json" }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  download(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), t.id + ".json");
 }
 function mineView() {
   const reload = async text => { await loadTemplates(); mineView(); toast(text); };
@@ -263,7 +288,7 @@ function mineView() {
   const item = t => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), el("p", { className: "small soft" }, count(t.tree)),
     t.tags.length > 0 && el("div", { className: "tags" }, t.tags.map(x => el("span", {}, x)))),
   el("div", { className: "row" }, button("Usar", () => { state.chosen = keyOf(t); location.hash = "novo"; }, "main"),
-    t.source === "mine" ? [button("Editar", () => edit(t, t.id)), button("Duplicar", copy(t), "plain"), button("Exportar", () => download(t), "plain"),
+    t.source === "mine" ? [button("Editar", () => edit(t, t.id)), button("Duplicar", copy(t), "plain"), button("Exportar", () => exportTemplate(t), "plain"),
       button("Apagar", attempt(async () => {
         if (!confirm(`Apagar “${t.name}”? Os projetos já criados não mudam.`)) return;
         await api("delete", { id: t.id });
@@ -271,9 +296,10 @@ function mineView() {
         await reload(`“${t.name}” apagado`);
       }), "plain danger")] : button("Copiar para myTemplates", copy(t))));
   const mine = state.templates.filter(t => t.source === "mine"), general = state.templates.filter(t => t.source === "general");
-  view.replaceChildren(el("div", { className: "head" }, el("h1", {}, "myTemplates"), el("div", { className: "row" }, button("Importar", () => file.click()), file, button("Criar template", () => edit(blank())))),
+  view.replaceChildren(...[el("div", { className: "head" }, el("h1", {}, "myTemplates"), el("div", { className: "row" }, button("Importar", () => file.click()), file, button("Criar template", () => edit(blank())))),
+    web && el("p", { className: "intro soft" }, "Ficam guardados neste browser. Exporta os que quiseres ter noutro computador ou partilhar."),
     mine.length ? el("ul", { className: "list" }, mine.map(item)) : el("p", { className: "intro soft" }, "Ainda não tens templates. Cria um, ou copia um dos gerais aqui em baixo."),
-    el("div", { className: "head" }, el("h1", {}, "Gerais")), el("ul", { className: "list" }, general.map(item)));
+    el("div", { className: "head" }, el("h1", {}, "Gerais")), el("ul", { className: "list" }, general.map(item))].filter(Boolean));
 }
 
 // ---------- detetar ----------
@@ -294,13 +320,16 @@ function scanView() {
   };
   const run = async single => {
     error.textContent = "";
+    if (web && !Local.folderName) { error.textContent = "Escolhe primeiro uma pasta."; return; }
     try { state.groups = (await api("scan", { path: path.value, single })).groups; state.single = single; } catch (e) { state.groups = null; error.textContent = e.message; }
     draw();
   };
-  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, "Detetar projetos parecidos"), el("p", { className: "soft" }, "Indica a pasta onde guardas os projetos. A app junta os que têm a mesma organização e propõe um template. Só lê nomes de pastas e ficheiros, nunca o conteúdo.")),
-    el("form", { className: "scan", onsubmit: e => { e.preventDefault(); run(false); } }, folderField("Pasta", path, p => { state.scanPath = p; }), error,
+  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, "Detetar projetos parecidos"), el("p", { className: "soft" }, "Indica a pasta onde guardas os projetos. A app junta os que têm a mesma organização e propõe um template. Só lê nomes de pastas e ficheiros, nunca o conteúdo." + (web ? " Nada sai do teu computador." : ""))),
+    el("form", { className: "scan", onsubmit: e => { e.preventDefault(); run(false); } }, web ? (Local.canPick ? webFolder("Pasta", () => run(false)) : filesFolder(() => run(false))) : folderField("Pasta", path, p => { state.scanPath = p; }), error,
       el("div", { className: "row" }, el("button", { className: "main" }, "Comparar projetos"), button("Usar esta pasta como modelo", () => run(true)))), results);
   draw();
+  // Se a pasta já está autorizada, compara logo, sem pedir nada.
+  if (web && !state.groups) Local.allowed().then(yes => { if (yes && results.isConnected) run(false); }, () => {});
 }
 
 // ---------- navegação ----------
@@ -312,4 +341,4 @@ function render() {
 }
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); view.focus({ preventScroll: true }); });
 addEventListener("beforeunload", event => { if (state.dirty) event.preventDefault(); });
-loadTemplates().then(render, error => { view.replaceChildren(el("p", { className: "error" }, error.message)); });
+(web ? Local.restore() : Promise.resolve()).then(loadTemplates).then(render, error => { view.replaceChildren(el("p", { className: "error" }, error.message)); });

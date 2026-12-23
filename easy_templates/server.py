@@ -13,8 +13,8 @@ from .store import Store
 from .tree import TemplateError
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WEB = os.path.join(ROOT, "web")
-STATIC = {"/app.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml"}
+WEB = os.path.join(ROOT, "docs")
+STATIC = {"/app.js": "text/javascript", "/local.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml"}
 MAX_BODY = 5_000_000
 
 
