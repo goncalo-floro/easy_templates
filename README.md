@@ -20,6 +20,7 @@ A app abre no browser e corre só no teu computador.
 
 - **Novo projeto:** escolhes um template, dás nome e descrição, escolhes a pasta de destino e a app cria tudo lá. Nunca escreve por cima de uma pasta que já exista.
 - **Template Creator:** montas pastas e ficheiros, com uma descrição para o template e para cada pasta, e conteúdo inicial para os ficheiros.
+- **Abrir e fechar pastas:** carrega numa pasta para esconder ou mostrar o que tem dentro. Só muda o que vês, não o template.
 - **myTemplates:** os teus templates. Podes usar, editar, duplicar, apagar, exportar e importar.
 - **Detetar parecidos:** indicas a pasta onde tens os projetos e a app junta os que têm a mesma organização e propõe um template. Só lê nomes, nunca o conteúdo dos ficheiros.
 

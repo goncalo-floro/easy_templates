@@ -1,6 +1,6 @@
 {
   "name": "Machine learning",
-  "description": "Dados, experiências e resultados separados. Baseado no IAA_projeto, com os scripts e as pastas de resultados arrumados em vez de soltos na raiz.",
+  "description": "Dados, código e resultados separados. Baseado no IAA_projeto.",
   "tags": [
     "dados",
     "python"
@@ -10,74 +10,23 @@
       "type": "dir",
       "name": "data",
       "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "raw",
-          "note": "Dados originais, nunca editar",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "processed",
-          "note": "",
-          "children": []
-        }
-      ]
+      "children": []
     },
     {
       "type": "dir",
       "name": "notebooks",
-      "note": "Exploração",
+      "note": "",
       "children": []
     },
     {
       "type": "dir",
       "name": "src",
       "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "features",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "models",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "plots",
-          "note": "",
-          "children": []
-        }
-      ]
+      "children": []
     },
     {
       "type": "dir",
       "name": "results",
-      "note": "Uma subpasta por experiência",
-      "children": [
-        {
-          "type": "dir",
-          "name": "baseline",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "figures",
-          "note": "",
-          "children": []
-        }
-      ]
-    },
-    {
-      "type": "dir",
-      "name": "docs",
       "note": "",
       "children": []
     },
@@ -91,7 +40,7 @@
       "type": "file",
       "name": ".gitignore",
       "note": "",
-      "content": "__pycache__/\n*.pyc\n.venv/\n.env\n.ipynb_checkpoints/\ndata/raw/*\n!data/raw/.gitkeep\n"
+      "content": "__pycache__/\n*.pyc\n.venv/\n.env\n.ipynb_checkpoints/\n"
     },
     {
       "type": "file",

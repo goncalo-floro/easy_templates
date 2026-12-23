@@ -1,6 +1,6 @@
 {
   "name": "Microserviço Python",
-  "description": "Serviço Python com Docker, testes e GitHub Actions. Baseado em cinco serviços do Estádio do Dragão (Alert, Congestion, Map, Ticket e WaitTime).",
+  "description": "Serviço Python com Docker e testes. Baseado em cinco serviços do Estádio do Dragão.",
   "tags": [
     "backend",
     "python",
@@ -9,78 +9,13 @@
   "tree": [
     {
       "type": "dir",
-      "name": ".github",
-      "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "workflows",
-          "note": "Build e deploy",
-          "children": []
-        }
-      ]
-    },
-    {
-      "type": "dir",
-      "name": "config",
-      "note": "",
-      "children": [
-        {
-          "type": "file",
-          "name": "__init__.py",
-          "note": "",
-          "content": ""
-        }
-      ]
-    },
-    {
-      "type": "dir",
-      "name": "db",
-      "note": "",
-      "children": [
-        {
-          "type": "file",
-          "name": "__init__.py",
-          "note": "",
-          "content": ""
-        }
-      ]
-    },
-    {
-      "type": "dir",
-      "name": "services",
-      "note": "",
-      "children": [
-        {
-          "type": "file",
-          "name": "__init__.py",
-          "note": "",
-          "content": ""
-        }
-      ]
-    },
-    {
-      "type": "dir",
       "name": "tests",
       "note": "",
-      "children": [
-        {
-          "type": "file",
-          "name": "__init__.py",
-          "note": "",
-          "content": ""
-        }
-      ]
+      "children": []
     },
     {
       "type": "file",
       "name": "main.py",
-      "note": "",
-      "content": ""
-    },
-    {
-      "type": "file",
-      "name": "schemas.py",
       "note": "",
       "content": ""
     },
@@ -94,25 +29,13 @@
       "type": "file",
       "name": "Dockerfile",
       "note": "",
-      "content": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"main.py\"]\n"
-    },
-    {
-      "type": "file",
-      "name": ".dockerignore",
-      "note": "",
-      "content": ".git\n.venv\n__pycache__\n.env\ntests\n"
+      "content": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY main.py .\nCMD [\"python\", \"main.py\"]\n"
     },
     {
       "type": "file",
       "name": ".env.example",
       "note": "Variáveis necessárias, sem valores secretos",
       "content": ""
-    },
-    {
-      "type": "file",
-      "name": "sonar-project.properties",
-      "note": "",
-      "content": "sonar.projectKey={{slug}}\nsonar.sources=.\nsonar.exclusions=tests/**\nsonar.tests=tests\n"
     },
     {
       "type": "file",

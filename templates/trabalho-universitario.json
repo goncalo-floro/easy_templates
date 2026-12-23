@@ -1,6 +1,6 @@
 {
   "name": "Trabalho universitário",
-  "description": "Trabalho de uma cadeira: enunciado, pesquisa, relatório e entregas no seu sítio.",
+  "description": "Trabalho de uma cadeira, do enunciado à entrega.",
   "tags": [
     "estudo"
   ],
@@ -8,31 +8,12 @@
     {
       "type": "dir",
       "name": "enunciado",
-      "note": "O que o professor pediu",
-      "children": []
-    },
-    {
-      "type": "dir",
-      "name": "pesquisa",
-      "note": "Artigos e apontamentos",
+      "note": "",
       "children": []
     },
     {
       "type": "dir",
       "name": "relatorio",
-      "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "imagens",
-          "note": "",
-          "children": []
-        }
-      ]
-    },
-    {
-      "type": "dir",
-      "name": "apresentacao",
       "note": "",
       "children": []
     },
@@ -40,12 +21,6 @@
       "type": "dir",
       "name": "codigo",
       "note": "",
-      "children": []
-    },
-    {
-      "type": "dir",
-      "name": "entregas",
-      "note": "Versões finais entregues",
       "children": []
     },
     {

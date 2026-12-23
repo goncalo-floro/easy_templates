@@ -1,6 +1,6 @@
 {
   "name": "Website",
-  "description": "Site simples em HTML, CSS e JavaScript, sem ferramentas de build.",
+  "description": "Site simples em HTML, CSS e JavaScript.",
   "tags": [
     "web"
   ],
@@ -34,13 +34,7 @@
     {
       "type": "dir",
       "name": "img",
-      "note": "Imagens e ícones",
-      "children": []
-    },
-    {
-      "type": "dir",
-      "name": "fonts",
-      "note": "Tipos de letra",
+      "note": "",
       "children": []
     },
     {

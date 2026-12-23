@@ -1,14 +1,14 @@
 {
   "name": "Arranjos musicais",
-  "description": "Pautas de um espetáculo: rascunhos por música e versões finais à parte. Baseado no musical-encanto.",
+  "description": "Pautas de um espetáculo. Baseado no musical-encanto.",
   "tags": [
     "música"
   ],
   "tree": [
     {
       "type": "dir",
-      "name": "docs",
-      "note": "",
+      "name": "rascunhos",
+      "note": "Uma pasta por música",
       "children": []
     },
     {
@@ -16,39 +16,6 @@
       "name": "pautas_final",
       "note": "PDFs prontos a distribuir",
       "children": []
-    },
-    {
-      "type": "dir",
-      "name": "rascunhos",
-      "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "1_PrimeiraMusica",
-          "note": "",
-          "children": [
-            {
-              "type": "dir",
-              "name": "Musescore",
-              "note": "",
-              "children": []
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "2_SegundaMusica",
-          "note": "",
-          "children": [
-            {
-              "type": "dir",
-              "name": "Musescore",
-              "note": "",
-              "children": []
-            }
-          ]
-        }
-      ]
     },
     {
       "type": "file",

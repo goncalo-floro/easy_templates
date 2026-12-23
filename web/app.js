@@ -56,11 +56,22 @@ function fillName(text, project, description) {
     data: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}` };
   return text.replace(/\{\{\s*(nome|slug|descricao|data|ano)\s*\}\}/g, (_, key) => values[key]);
 }
+// Pastas fechadas. Só muda o que se vê, nunca o template.
+const closed = new WeakSet();
+const inside = n => n.children.length === 1 ? "1 item" : n.children.length + " itens";
+const chevron = n => el("span", { className: "chev" + (n.type === "dir" && n.children.length ? "" : " none"), "aria-hidden": "true" });
 function treeView(nodes, name = x => x) {
-  return el("ul", { className: "tree" }, nodes.map(n => el("li", {},
-    el("span", { className: "ico " + n.type }), el("span", { className: n.type === "dir" ? "dir" : "" }, name(n.name)),
-    n.note && el("span", { className: "note" }, n.note),
-    n.type === "dir" && n.children.length > 0 && Object.assign(treeView(n.children, name), { className: "" }))));
+  return el("ul", { className: "tree" }, nodes.map(n => {
+    const label = [chevron(n), el("span", { className: "ico " + n.type }), el("span", { className: n.type === "dir" ? "dir" : "" }, name(n.name))];
+    const note = n.note && el("span", { className: "note" }, n.note);
+    if (n.type === "file" || !n.children.length) return el("li", {}, label, note);
+    const children = Object.assign(treeView(n.children, name), { className: "" });
+    const hidden = el("span", { className: "note" }, inside(n));
+    const row = el("button", { type: "button", className: "fold", onclick: () => { closed.has(n) ? closed.delete(n) : closed.add(n); show(); } }, label);
+    const show = () => { const shut = closed.has(n); children.hidden = shut; hidden.hidden = !shut; row.setAttribute("aria-expanded", String(!shut)); };
+    show();
+    return el("li", {}, row, hidden, note, children);
+  }));
 }
 function openFolder(title, tree, name) {
   return el("section", { className: "open", "aria-label": "Estrutura" }, el("div", { className: "tab" }, title),
@@ -130,7 +141,7 @@ function newView() {
     };
     list.replaceChildren(...section("myTemplates", "mine"), ...section("Gerais", "general"));
   };
-  for (const field of [name, description, parent, gitkeep, git]) field.addEventListener("input", update);
+  for (const field of [name, description, parent, gitkeep, git]) field.addEventListener("input", () => { error.textContent = ""; update(); });
 
   const create = async event => {
     event.preventDefault();
@@ -174,32 +185,41 @@ function creatorView() {
   const description = el("textarea", { value: draft.description, maxLength: 1000, placeholder: "Para que serve e quando usar", oninput: e => { draft.description = e.target.value; touch(); } });
   const tags = el("input", { type: "text", value: draft.tags.join(", "), placeholder: "jogo, python", oninput: e => { draft.tags = e.target.value.split(",").map(t => t.trim()).filter(Boolean); touch(); } });
   const error = el("p", { className: "error", role: "alert" }), tab = el("div", { className: "tab" }, draft.name || "Sem nome"), editor = el("div", { className: "editor" });
-  let focusNode = null;
+  let focusNode = null, foldNode = null;
 
-  const add = (siblings, type) => {
+  const add = (siblings, type, parent) => {
     const node = type === "dir" ? { type, name: "", note: "", children: [] } : { type, name: "", note: "", content: "" };
-    siblings.push(node); focusNode = node; touch(); draw();
+    siblings.push(node); if (parent) closed.delete(parent); focusNode = node; touch(); draw();
   };
   const branch = siblings => el("ul", {}, siblings.map(n => {
     const label = n.type === "dir" ? "pasta" : "ficheiro";
     const input = el("input", { type: "text", className: "name", value: n.name, placeholder: "nome d" + (n.type === "dir" ? "a pasta" : "o ficheiro"), "aria-label": "Nome d" + (n.type === "dir" ? "a " : "o ") + label, spellcheck: false,
       oninput: e => { n.name = e.target.value; touch(); }, onkeydown: e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(siblings, n.type); } } });
+    // Numa pasta mostra ou esconde o que tem dentro; num ficheiro, o conteúdo.
+    const open = n.type === "dir" ? n.children.length > 0 && !closed.has(n) : Boolean(n.open);
+    const fold = el("button", { type: "button", className: "fold", disabled: n.type === "dir" && !n.children.length, "aria-expanded": String(open),
+      "aria-label": (open ? "Fechar " : "Abrir ") + (n.name || label), onclick: () => {
+        if (n.type === "file") n.open = !n.open; else closed.has(n) ? closed.delete(n) : closed.add(n);
+        foldNode = n; draw();
+      } }, chevron(n), el("span", { className: "ico " + n.type }));
+    if (n === foldNode) queueMicrotask(() => fold.focus());
     if (n === focusNode) queueMicrotask(() => input.focus());
-    return el("li", {}, el("div", { className: "item" }, el("span", { className: "ico " + n.type }), input,
+    return el("li", {}, el("div", { className: "item" }, fold, input,
       el("input", { type: "text", className: "note", value: n.note, maxLength: 500, placeholder: "descrição", "aria-label": "Descrição", oninput: e => { n.note = e.target.value; touch(); } }),
       el("div", { className: "acts" },
-        n.type === "dir" ? [button("+ pasta", () => add(n.children, "dir"), "plain"), button("+ ficheiro", () => add(n.children, "file"), "plain")]
+        n.type === "dir" ? [button("+ pasta", () => add(n.children, "dir", n), "plain"), button("+ ficheiro", () => add(n.children, "file", n), "plain")]
           : button(n.open ? "Fechar" : "Conteúdo", () => { n.open = !n.open; draw(); }, "plain"),
         button("Remover", () => {
           if (n.type === "dir" && n.children.length && !confirm(`Remover “${n.name}” e tudo o que tem dentro?`)) return;
           siblings.splice(siblings.indexOf(n), 1); touch(); draw();
         }, "plain danger"))),
       n.type === "file" && n.open && el("div", { className: "content" }, el("textarea", { value: n.content, "aria-label": "Conteúdo de " + n.name, spellcheck: false, oninput: e => { n.content = e.target.value; touch(); } })),
-      n.type === "dir" && n.children.length > 0 && branch(n.children));
+      n.type === "dir" && open && branch(n.children),
+      n.type === "dir" && n.children.length > 0 && !open && el("p", { className: "shut soft small" }, inside(n)));
   }));
   const draw = () => {
     editor.replaceChildren(branch(draft.tree), el("div", { className: "row" }, button("Adicionar pasta", () => add(draft.tree, "dir")), button("Adicionar ficheiro", () => add(draft.tree, "file"))));
-    focusNode = null;
+    focusNode = foldNode = null;
   };
   const save = async () => {
     error.textContent = "";
@@ -212,7 +232,7 @@ function creatorView() {
   };
   draw();
   view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, state.draftId ? "Editar template" : "Criar um template"),
-    el("p", { className: "soft" }, "Monta as pastas uma vez e reutiliza-as em todos os projetos. Enter num nome cria outro ao lado.")),
+    el("p", { className: "soft" }, "Monta as pastas uma vez e reutiliza-as em todos os projetos. Enter num nome cria outro ao lado. Carrega no ícone de uma pasta para a fechar ou abrir.")),
   el("div", { className: "creator" }, el("form", { onsubmit: e => { e.preventDefault(); save(); } },
     el("label", { className: "field" }, "Nome", name), el("label", { className: "field" }, "Descrição", description), el("label", { className: "field" }, "Etiquetas, separadas por vírgulas", tags), error,
     el("div", { className: "row" }, el("button", { className: "main" }, "Guardar template"), button("Começar de novo", () => {

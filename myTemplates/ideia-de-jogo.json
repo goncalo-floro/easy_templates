@@ -1,6 +1,6 @@
 {
   "name": "Ideia de jogo",
-  "description": "Documento de design: história, personagens e arte antes de haver código. Baseado no game_ideas (Borrowed Flesh e The Pact).",
+  "description": "História, personagens e arte antes de haver código. Baseado no game_ideas.",
   "tags": [
     "jogo",
     "escrita"
@@ -10,110 +10,19 @@
       "type": "dir",
       "name": "arte",
       "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "background",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "cenarios",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "personagens",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "esbocos",
-          "note": "",
-          "children": []
-        }
-      ]
+      "children": []
     },
     {
       "type": "dir",
-      "name": "characters",
+      "name": "historia",
       "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "main characters",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "secondary characters",
-          "note": "",
-          "children": [
-            {
-              "type": "file",
-              "name": "template.md",
-              "note": "",
-              "content": "# Nome\n\n- **Idade:**\n- **Papel na história:**\n- **Personalidade:**\n- **Objetivo:**\n- **Relações:**\n"
-            }
-          ]
-        }
-      ]
+      "children": []
     },
     {
       "type": "dir",
-      "name": "story",
+      "name": "personagens",
       "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "storyline",
-          "note": "",
-          "children": [
-            {
-              "type": "dir",
-              "name": "chapters",
-              "note": "",
-              "children": [
-                {
-                  "type": "file",
-                  "name": "chapter1.md",
-                  "note": "",
-                  "content": "# Capítulo 1\n"
-                }
-              ]
-            },
-            {
-              "type": "file",
-              "name": "full_storyline.md",
-              "note": "",
-              "content": "# História de {{nome}}\n"
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "timeline",
-          "note": "",
-          "children": [
-            {
-              "type": "dir",
-              "name": "chapters",
-              "note": "",
-              "children": []
-            },
-            {
-              "type": "file",
-              "name": "full_timeline.md",
-              "note": "",
-              "content": "# Cronologia de {{nome}}\n"
-            }
-          ]
-        }
-      ]
+      "children": []
     },
     {
       "type": "file",

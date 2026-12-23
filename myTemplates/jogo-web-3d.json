@@ -1,6 +1,6 @@
 {
   "name": "Jogo web 3D",
-  "description": "Jogo no browser com um módulo por parte do jogo. O código fica em docs para publicar no GitHub Pages. Baseado no ICG_project.",
+  "description": "Jogo no browser, pronto para o GitHub Pages. Baseado no ICG_project.",
   "tags": [
     "jogo",
     "web"
@@ -9,45 +9,8 @@
     {
       "type": "dir",
       "name": "docs",
-      "note": "Site publicado no GitHub Pages",
+      "note": "O jogo, publicado no GitHub Pages",
       "children": [
-        {
-          "type": "dir",
-          "name": "cenario",
-          "note": "",
-          "children": [
-            {
-              "type": "dir",
-              "name": "texturas",
-              "note": "",
-              "children": []
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "collectibles",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "hud",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "inimigos",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "player",
-          "note": "",
-          "children": []
-        },
         {
           "type": "file",
           "name": "index.html",
@@ -65,14 +28,8 @@
     {
       "type": "dir",
       "name": "documentos",
-      "note": "Enunciado, proposta e entregas",
+      "note": "Enunciado e entregas",
       "children": []
-    },
-    {
-      "type": "file",
-      "name": ".gitignore",
-      "note": "",
-      "content": ".DS_Store\n"
     },
     {
       "type": "file",

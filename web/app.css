@@ -71,6 +71,15 @@ form > div { scroll-margin: 1.5rem; }
 .ico.dir::before { content: ""; position: absolute; left: 0; top: -3px; width: 7px; height: 4px; background: inherit; border-radius: 2px 2px 0 0; }
 .ico.file { width: 10px; height: 13px; margin: 0 .65rem -2px .15rem; border: 1.5px solid currentColor; border-radius: 1px 4px 1px 1px; opacity: .6; }
 
+button.fold { display: inline-flex; align-items: center; border: 0; background: none; padding: 0; color: inherit; font-weight: inherit; text-align: left; border-radius: 4px; }
+button.fold:disabled { opacity: 1; }
+.tree button.fold { align-items: baseline; }
+.tree button.fold:hover .dir { text-decoration: underline; }
+.chev { display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); flex: none; }
+[aria-expanded=true] > .chev { transform: rotate(45deg); }
+.chev.none { border-color: transparent; }
+.shut { margin-left: 2.9rem; }
+
 .list { list-style: none; margin: 0 0 2.5rem; padding: 0; border-top: 1px solid var(--line); }
 .list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 2rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line); align-items: center; }
 .list p { max-width: 72ch; }

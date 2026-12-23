@@ -1,6 +1,6 @@
 {
   "name": "App Python",
-  "description": "Aplicação Python com código, testes e dependências.",
+  "description": "Aplicação Python com testes e dependências.",
   "tags": [
     "python"
   ],
@@ -9,27 +9,13 @@
       "type": "dir",
       "name": "src",
       "note": "",
-      "children": [
-        {
-          "type": "file",
-          "name": "__init__.py",
-          "note": "",
-          "content": ""
-        }
-      ]
+      "children": []
     },
     {
       "type": "dir",
       "name": "tests",
       "note": "",
-      "children": [
-        {
-          "type": "file",
-          "name": "__init__.py",
-          "note": "",
-          "content": ""
-        }
-      ]
+      "children": []
     },
     {
       "type": "file",
@@ -45,15 +31,15 @@
     },
     {
       "type": "file",
-      "name": "README.md",
-      "note": "",
-      "content": "# {{nome}}\n\n{{descricao}}\n\n## Executar\n\n```bash\npython -m pip install -r requirements.txt\npython main.py\n```\n"
-    },
-    {
-      "type": "file",
       "name": ".gitignore",
       "note": "",
       "content": "__pycache__/\n*.pyc\n.venv/\n.env\n"
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "note": "",
+      "content": "# {{nome}}\n\n{{descricao}}\n\n## Executar\n\n```bash\npython -m pip install -r requirements.txt\npython main.py\n```\n"
     }
   ]
 }

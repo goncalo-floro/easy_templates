@@ -1,6 +1,6 @@
 {
   "name": "Jogo Pygame",
-  "description": "Jogo em Pygame com a lógica, entidades, input, menus e desenho separados. Baseado no Boing.",
+  "description": "Jogo em Pygame. Baseado no Boing.",
   "tags": [
     "jogo",
     "python"
@@ -9,99 +9,8 @@
     {
       "type": "dir",
       "name": "game",
-      "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "core",
-          "note": "Regras, colisões e estado da partida",
-          "children": [
-            {
-              "type": "file",
-              "name": "__init__.py",
-              "note": "",
-              "content": ""
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "entities",
-          "note": "Jogador, inimigos, plataformas",
-          "children": [
-            {
-              "type": "file",
-              "name": "__init__.py",
-              "note": "",
-              "content": ""
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "input",
-          "note": "",
-          "children": [
-            {
-              "type": "file",
-              "name": "__init__.py",
-              "note": "",
-              "content": ""
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "menus",
-          "note": "",
-          "children": [
-            {
-              "type": "file",
-              "name": "__init__.py",
-              "note": "",
-              "content": ""
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "rede",
-          "note": "Multijogador",
-          "children": [
-            {
-              "type": "file",
-              "name": "__init__.py",
-              "note": "",
-              "content": ""
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "rendering",
-          "note": "",
-          "children": [
-            {
-              "type": "file",
-              "name": "__init__.py",
-              "note": "",
-              "content": ""
-            }
-          ]
-        },
-        {
-          "type": "file",
-          "name": "__init__.py",
-          "note": "",
-          "content": ""
-        },
-        {
-          "type": "file",
-          "name": "constantes.py",
-          "note": "",
-          "content": "LARGURA, ALTURA = 960, 540\nFPS = 60\n"
-        }
-      ]
+      "note": "Lógica do jogo",
+      "children": []
     },
     {
       "type": "dir",
@@ -113,26 +22,13 @@
       "type": "dir",
       "name": "sprites",
       "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "final",
-          "note": "Usados pelo jogo",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "proj-files",
-          "note": "Originais editáveis",
-          "children": []
-        }
-      ]
+      "children": []
     },
     {
       "type": "file",
       "name": "main.py",
       "note": "",
-      "content": "import pygame\n\nfrom game.constantes import ALTURA, FPS, LARGURA\n\n\ndef main():\n    pygame.init()\n    ecra = pygame.display.set_mode((LARGURA, ALTURA))\n    relogio = pygame.time.Clock()\n    a_correr = True\n    while a_correr:\n        for evento in pygame.event.get():\n            if evento.type == pygame.QUIT:\n                a_correr = False\n        ecra.fill((20, 24, 36))\n        pygame.display.flip()\n        relogio.tick(FPS)\n    pygame.quit()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+      "content": "import pygame\n\n\ndef main():\n    pygame.init()\n    ecra = pygame.display.set_mode((960, 540))\n    relogio = pygame.time.Clock()\n    a_correr = True\n    while a_correr:\n        for evento in pygame.event.get():\n            if evento.type == pygame.QUIT:\n                a_correr = False\n        ecra.fill((20, 24, 36))\n        pygame.display.flip()\n        relogio.tick(60)\n    pygame.quit()\n\n\nif __name__ == \"__main__\":\n    main()\n"
     },
     {
       "type": "file",
@@ -150,7 +46,7 @@
       "type": "file",
       "name": "README.md",
       "note": "",
-      "content": "# {{nome}}\n\n{{descricao}}\n"
+      "content": "# {{nome}}\n\n{{descricao}}\n\n## Executar\n\n```bash\npython -m pip install -r requirements.txt\npython main.py\n```\n"
     }
   ]
 }

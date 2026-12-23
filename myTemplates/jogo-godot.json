@@ -1,6 +1,6 @@
 {
   "name": "Jogo Godot",
-  "description": "Jogo em Godot com o código por funcionalidade, os recursos finais em assets e os ficheiros de trabalho em proj-files. Baseado em OneMoreNight e operation-spin.",
+  "description": "Jogo em Godot. Baseado em OneMoreNight e operation-spin.",
   "tags": [
     "jogo",
     "godot"
@@ -9,75 +9,14 @@
     {
       "type": "dir",
       "name": "assets",
-      "note": "Recursos finais, usados pelo jogo",
-      "children": [
-        {
-          "type": "dir",
-          "name": "fonts",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "items",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "level",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "music",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "player",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "sound_effects",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "ui",
-          "note": "",
-          "children": []
-        }
-      ]
+      "note": "Recursos usados pelo jogo",
+      "children": []
     },
     {
       "type": "dir",
       "name": "proj-files",
-      "note": "Ficheiros de trabalho (Aseprite, Blender, áudio), ignorados pelo Godot",
+      "note": "Originais editáveis, ignorados pelo Godot",
       "children": [
-        {
-          "type": "dir",
-          "name": "ui",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "music",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "sound_effects",
-          "note": "",
-          "children": []
-        },
         {
           "type": "file",
           "name": ".gdignore",
@@ -89,69 +28,20 @@
     {
       "type": "dir",
       "name": "src",
-      "note": "Cenas e scripts, uma pasta por funcionalidade",
-      "children": [
-        {
-          "type": "dir",
-          "name": "autoload",
-          "note": "Singletons",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "items",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "levels",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "menus",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "player",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "ui",
-          "note": "",
-          "children": []
-        }
-      ]
-    },
-    {
-      "type": "file",
-      "name": ".editorconfig",
-      "note": "",
-      "content": "root = true\n\n[*]\ncharset = utf-8\n"
-    },
-    {
-      "type": "file",
-      "name": ".gitattributes",
-      "note": "",
-      "content": "* text=auto eol=lf\n"
-    },
-    {
-      "type": "file",
-      "name": ".gitignore",
-      "note": "",
-      "content": ".godot/\n.import/\nbuild/\n"
+      "note": "Cenas e scripts",
+      "children": []
     },
     {
       "type": "file",
       "name": "project.godot",
       "note": "",
       "content": "config_version=5\n\n[application]\n\nconfig/name=\"{{nome}}\"\n"
+    },
+    {
+      "type": "file",
+      "name": ".gitignore",
+      "note": "",
+      "content": ".godot/\nbuild/\n"
     },
     {
       "type": "file",

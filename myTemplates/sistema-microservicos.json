@@ -1,6 +1,6 @@
 {
   "name": "Sistema de microserviços",
-  "description": "Repositório que junta vários serviços, com broker, proxy e monitorização. Baseado no RUA-Backend-Services e no MagicLook.",
+  "description": "Vários serviços juntos num repositório. Baseado no RUA-Backend-Services.",
   "tags": [
     "backend",
     "docker"
@@ -9,76 +9,13 @@
     {
       "type": "dir",
       "name": "services",
-      "note": "Um serviço por pasta, ou submódulos Git",
+      "note": "Um serviço por pasta",
       "children": []
     },
     {
       "type": "dir",
       "name": "docker-config",
-      "note": "",
-      "children": [
-        {
-          "type": "dir",
-          "name": "grafana",
-          "note": "",
-          "children": [
-            {
-              "type": "dir",
-              "name": "dashboards",
-              "note": "",
-              "children": []
-            },
-            {
-              "type": "dir",
-              "name": "provisioning",
-              "note": "",
-              "children": [
-                {
-                  "type": "dir",
-                  "name": "dashboards",
-                  "note": "",
-                  "children": []
-                },
-                {
-                  "type": "dir",
-                  "name": "datasources",
-                  "note": "",
-                  "children": []
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "dir",
-          "name": "mosquitto",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "nginx",
-          "note": "",
-          "children": []
-        },
-        {
-          "type": "dir",
-          "name": "prometheus",
-          "note": "",
-          "children": []
-        }
-      ]
-    },
-    {
-      "type": "dir",
-      "name": "k6",
-      "note": "Testes de carga",
-      "children": []
-    },
-    {
-      "type": "dir",
-      "name": "docs",
-      "note": "",
+      "note": "Broker, proxy e monitorização",
       "children": []
     },
     {
