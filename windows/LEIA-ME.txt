@@ -1,0 +1,10 @@
+EASY TEMPLATES
+
+1. Extrai o zip completo para uma pasta tua. Não o abras diretamente dentro do zip.
+2. Abre o "Easy Templates.exe".
+
+Se o Windows mostrar "O Windows protegeu o seu PC", é porque a aplicação não tem uma
+assinatura paga. Carrega em "Mais informações" e depois em "Executar mesmo assim".
+
+Os teus templates ficam na pasta app\myTemplates. Ao mudares para uma versão nova,
+copia-a para lá.

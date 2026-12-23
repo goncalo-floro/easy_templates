@@ -355,5 +355,7 @@ function render() {
   views[page]();
 }
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); view.focus({ preventScroll: true }); });
+// Diz à versão Python que a janela continua aberta.
+if (!web) setInterval(() => api("ping").catch(() => {}), 20000);
 addEventListener("beforeunload", event => { if (state.dirty) event.preventDefault(); });
 (web ? Local.restore() : Promise.resolve()).then(loadTemplates).then(render, error => { view.replaceChildren(el("p", { className: "error" }, error.message)); });

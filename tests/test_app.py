@@ -8,7 +8,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from easy_templates import scanner
+from easy_templates import scanner, window
 from easy_templates.builder import create_project
 from easy_templates.server import ROOT, make_server
 from easy_templates.store import Store
@@ -155,6 +155,21 @@ class StartTest(unittest.TestCase):
         self.addCleanup(process.wait)
         self.addCleanup(process.kill)
         return process.stdout.readline().split()[3]
+
+    def test_app_ends_when_the_window_closes(self):
+        class Window:
+            def poll(self):
+                return 0 if closed.is_set() else None
+        closed = threading.Event()
+        server = make_server(0)
+        self.addCleanup(server.server_close)
+        done = threading.Thread(target=window.wait_until_closed, args=(server, Window()), daemon=True)
+        done.start()
+        done.join(6)
+        self.assertTrue(done.is_alive())
+        closed.set()
+        done.join(2)
+        self.assertFalse(done.is_alive())
 
     def test_opening_twice_uses_another_port(self):
         first = self.start(0)

@@ -5,6 +5,7 @@ import secrets
 import string
 import subprocess
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .builder import create_project
@@ -14,7 +15,8 @@ from .tree import TemplateError
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "docs")
-STATIC = {"/app.js": "text/javascript", "/local.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml"}
+STATIC = {"/app.js": "text/javascript", "/local.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml",
+          "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/manifest.webmanifest": "application/manifest+json"}
 MAX_BODY = 5_000_000
 
 
@@ -95,6 +97,7 @@ class Handler(BaseHTTPRequestHandler):
         action = getattr(self, "api_" + self.path.removeprefix("/api/"), None)
         if not action or not self.path.startswith("/api/"):
             return self._json({"error": "Não encontrado."}, 404)
+        self.server.last_seen = time.monotonic()
         try:
             size = int(self.headers.get("Content-Length", 0))
             if not 0 <= size <= MAX_BODY:
@@ -110,6 +113,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "Pedido inválido."}, 400)
         except OSError as error:
             self._json({"error": f"Erro de disco: {error.strerror or error}"}, 500)
+
+    def api_ping(self, data):
+        return {}
 
     def api_templates(self, data):
         found, warnings = self.server.store.list()
@@ -147,4 +153,5 @@ def make_server(port=8765, mine_dir=None):
     server.token = secrets.token_urlsafe(24)
     server.store = Store(os.path.join(ROOT, "templates"), mine_dir or os.path.join(ROOT, "myTemplates"))
     server.created = set()
+    server.last_seen = time.monotonic()
     return server

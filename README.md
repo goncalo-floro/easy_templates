@@ -22,6 +22,8 @@ Os ficheiros do site estão em `docs/`. O GitHub Pages publica-os a partir do br
 
 **No computador, com Python.** Funciona com qualquer browser, guarda os templates em ficheiros e pode iniciar o repositório Git.
 
+**Como aplicação de Windows.** Descarrega `easy_templates-1.0.0-windows.zip` nas [releases](https://github.com/goncalo-floro/easy_templates/releases), extrai-o e abre o `Easy Templates.exe`. Tem a sua própria janela e não precisa de Python instalado. Os templates ficam em `app/myTemplates`.
+
 ## Começar com Python
 
 Precisas de Python 3.9 ou mais recente. Não há nada para instalar.
@@ -32,7 +34,7 @@ python main.py
 
 Se o comando `python` não existir, usa `python3 main.py` (macOS e Linux) ou `py main.py` (Windows).
 
-A app abre no browser e corre só no teu computador.
+A app abre no browser e corre só no teu computador. Para a abrires numa janela própria, usa `python main.py --app`.
 
 ## O que faz
 
@@ -53,6 +55,10 @@ Funcionam nos nomes e no conteúdo dos ficheiros: `{{nome}}`, `{{slug}}`, `{{des
 - `myTemplates/`: os teus, um ficheiro JSON cada. Faz commit para os teres noutro computador.
 
 Quem clonar o repositório recebe também os que estão em `myTemplates/`. Para começar do zero, basta apagar esses ficheiros.
+
+## Criar o `.exe`
+
+`windows/build.sh saida/` cria o zip de Windows a partir de Linux. Precisa do `gcc-mingw-w64-x86-64`, do `zip` e do [uv](https://docs.astral.sh/uv/).
 
 ## Testes
 

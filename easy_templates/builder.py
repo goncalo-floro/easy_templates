@@ -90,7 +90,8 @@ def create_project(template, parent, name, description="", gitkeep=True, git=Fal
     warning = ""
     if git:
         try:
-            subprocess.run(["git", "init", "-q"], cwd=target, check=True, capture_output=True, timeout=20)
+            subprocess.run(["git", "init", "-q"], cwd=target, check=True, capture_output=True, timeout=20,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # sem janela preta no Windows
         except (OSError, subprocess.SubprocessError):
             warning = "O projeto foi criado, mas o git init falhou. O Git está instalado?"
     return {"path": target, "warning": warning}
