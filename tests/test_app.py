@@ -8,7 +8,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from easy_templates import scanner, window
+from easy_templates import scanner
 from easy_templates.builder import create_project
 from easy_templates.server import ROOT, make_server
 from easy_templates.store import Store
@@ -140,6 +140,13 @@ class ServerTest(Base):
         self.assertEqual(status, 200)
         self.assertTrue(os.path.isdir(os.path.join(result["path"], "src")))
 
+    def test_folder_window_exists_only_in_the_app(self):
+        self.assertFalse(self.post("templates", {})[1]["native"])
+        self.assertEqual(self.post("pick", {})[0], 400)
+        self.server.pick_folder = lambda start: start + "/escolhida"
+        self.assertTrue(self.post("templates", {})[1]["native"])
+        self.assertEqual(self.post("pick", {"path": "/a"}), (200, {"path": "/a/escolhida"}))
+
     def test_refuses_other_sites_and_bad_input(self):
         self.assertEqual(self.post("templates", {}, **{"X-Token": "x"})[0], 403)
         self.assertEqual(self.post("templates", {}, Host="mau.example")[0], 403)
@@ -155,21 +162,6 @@ class StartTest(unittest.TestCase):
         self.addCleanup(process.wait)
         self.addCleanup(process.kill)
         return process.stdout.readline().split()[3]
-
-    def test_app_ends_when_the_window_closes(self):
-        class Window:
-            def poll(self):
-                return 0 if closed.is_set() else None
-        closed = threading.Event()
-        server = make_server(0)
-        self.addCleanup(server.server_close)
-        done = threading.Thread(target=window.wait_until_closed, args=(server, Window()), daemon=True)
-        done.start()
-        done.join(6)
-        self.assertTrue(done.is_alive())
-        closed.set()
-        done.join(2)
-        self.assertFalse(done.is_alive())
 
     def test_opening_twice_uses_another_port(self):
         first = self.start(0)

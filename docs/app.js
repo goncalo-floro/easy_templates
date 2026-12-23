@@ -40,8 +40,9 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const keyOf = t => t.source + "/" + t.id;
 
 async function loadTemplates() {
-  const { templates, warnings } = await api("templates");
+  const { templates, warnings, native } = await api("templates");
   state.templates = templates;
+  state.native = native;
   if (warnings.length) toast("Não consegui abrir: " + warnings.join("; "));
 }
 function count(tree) {
@@ -82,7 +83,8 @@ function openFolder(title, tree, name) {
 }
 
 // ---------- escolher uma pasta ----------
-function pickFolder(start) {
+async function pickFolder(start) {
+  if (state.native) return (await api("pick", { path: start })).path; // janela do Windows
   return new Promise(resolve => {
     let current = "";
     const error = el("p", { className: "error", role: "alert" }), path = el("p", { className: "path" }), folders = el("div", { className: "folders" }), places = el("div", { className: "row" });
@@ -110,10 +112,10 @@ function pickFolder(start) {
 }
 function folderField(label, input, onpick) {
   return el("div", { className: "field" }, el("label", { className: "field" }, label, input),
-    el("div", { className: "row" }, button("Escolher pasta…", async () => {
+    el("div", { className: "row" }, button("Escolher pasta…", attempt(async () => {
       const chosen = await pickFolder(input.value.trim());
       if (chosen) { input.value = chosen; onpick(chosen); }
-    })));
+    }))));
 }
 
 // No site, a pasta é escolhida na janela do próprio browser.
@@ -355,7 +357,5 @@ function render() {
   views[page]();
 }
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); view.focus({ preventScroll: true }); });
-// Diz à versão Python que a janela continua aberta.
-if (!web) setInterval(() => api("ping").catch(() => {}), 20000);
 addEventListener("beforeunload", event => { if (state.dirty) event.preventDefault(); });
 (web ? Local.restore() : Promise.resolve()).then(loadTemplates).then(render, error => { view.replaceChildren(el("p", { className: "error" }, error.message)); });

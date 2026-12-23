@@ -5,7 +5,6 @@ import secrets
 import string
 import subprocess
 import sys
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .builder import create_project
@@ -97,7 +96,6 @@ class Handler(BaseHTTPRequestHandler):
         action = getattr(self, "api_" + self.path.removeprefix("/api/"), None)
         if not action or not self.path.startswith("/api/"):
             return self._json({"error": "Não encontrado."}, 404)
-        self.server.last_seen = time.monotonic()
         try:
             size = int(self.headers.get("Content-Length", 0))
             if not 0 <= size <= MAX_BODY:
@@ -114,12 +112,9 @@ class Handler(BaseHTTPRequestHandler):
         except OSError as error:
             self._json({"error": f"Erro de disco: {error.strerror or error}"}, 500)
 
-    def api_ping(self, data):
-        return {}
-
     def api_templates(self, data):
         found, warnings = self.server.store.list()
-        return {"templates": found, "warnings": warnings}
+        return {"templates": found, "warnings": warnings, "native": bool(self.server.pick_folder)}
 
     def api_save(self, data):
         return self.server.store.save(data["template"], data.get("id"))
@@ -130,6 +125,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_browse(self, data):
         return browse(data.get("path"))
+
+    def api_pick(self, data):
+        if not self.server.pick_folder:
+            raise TemplateError("Só disponível na aplicação.")
+        return {"path": self.server.pick_folder(str(data.get("path") or ""))}
 
     def api_scan(self, data):
         return {"groups": scan(data["path"], bool(data.get("single")))}
@@ -153,5 +153,5 @@ def make_server(port=8765, mine_dir=None):
     server.token = secrets.token_urlsafe(24)
     server.store = Store(os.path.join(ROOT, "templates"), mine_dir or os.path.join(ROOT, "myTemplates"))
     server.created = set()
-    server.last_seen = time.monotonic()
+    server.pick_folder = None  # a aplicação de Windows põe aqui a janela de pastas do sistema
     return server

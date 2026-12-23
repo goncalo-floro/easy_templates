@@ -22,7 +22,7 @@ Os ficheiros do site estão em `docs/`. O GitHub Pages publica-os a partir do br
 
 **No computador, com Python.** Funciona com qualquer browser, guarda os templates em ficheiros e pode iniciar o repositório Git.
 
-**Como aplicação de Windows.** Descarrega `easy_templates-1.0.0-windows.zip` nas [releases](https://github.com/goncalo-floro/easy_templates/releases), extrai-o e abre o `Easy Templates.exe`. Tem a sua própria janela e não precisa de Python instalado. Os templates ficam em `app/myTemplates`.
+**Como aplicação de Windows.** Descarrega `easy_templates-1.0.0-windows.zip` nas [releases](https://github.com/goncalo-floro/easy_templates/releases), extrai-o e abre o `Easy Templates.exe`. Tem a sua própria janela, não abre nenhum browser e não precisa de Python instalado. Os templates ficam em `app/myTemplates`.
 
 ## Começar com Python
 
