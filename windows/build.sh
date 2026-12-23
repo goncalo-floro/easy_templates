@@ -26,7 +26,7 @@ rm -rf include libs tcl Scripts Lib/test Lib/idlelib Lib/tkinter Lib/turtledemo 
 rm -f DLLs/_tkinter.pyd DLLs/tcl*.dll DLLs/tk*.dll DLLs/_test*.pyd DLLs/_ctypes_test.pyd DLLs/*sqlite3* DLLs/_sqlite3.pyd
 uv pip install --quiet --target Lib/site-packages --python-platform x86_64-pc-windows-msvc --python-version $PYTHON \
   --only-binary :all: --no-binary proxy-tools -r "$root/windows/requirements.txt"
-rm -rf Lib/site-packages/bin Lib/site-packages/webview/lib/*.jar Lib/site-packages/webview/lib/runtimes/win-x86 Lib/site-packages/webview/lib/runtimes/win-arm64
+rm -rf Lib/site-packages/bin Lib/site-packages/webview/lib/*.jar  # as pastas em lib/runtimes têm de ficar todas: o pywebview procura-as
 rm -f python.exe pythonw.exe
 find . -name '*.pdb' -delete
 find . -name __pycache__ -type d -prune -exec rm -rf {} +
