@@ -43,10 +43,12 @@ Quem clonar o repositório recebe também os que estão em `myTemplates/`. Para 
 python -m unittest
 ```
 
-O GitHub corre estes testes em Windows, macOS e Linux, e experimenta a app em Chrome, Firefox e Safari (WebKit), em tamanhos de telemóvel a monitor grande. Para correr essa parte no teu computador:
+Há também um teste que usa a app em Chrome, Firefox e Safari (WebKit), em janelas de vários tamanhos:
 
 ```bash
 python -m pip install playwright
 python -m playwright install
 python tests/browser.py
 ```
+
+Com o GitHub Actions ativo na conta, `.github/workflows/testes.yml` corre os dois em Windows, macOS e Linux.
