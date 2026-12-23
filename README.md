@@ -14,6 +14,8 @@ Precisas de Python 3.9 ou mais recente. Não há nada para instalar.
 python main.py
 ```
 
+Se o comando `python` não existir, usa `python3 main.py` (macOS e Linux) ou `py main.py` (Windows).
+
 A app abre no browser e corre só no teu computador.
 
 ## O que faz
@@ -39,4 +41,12 @@ Quem clonar o repositório recebe também os que estão em `myTemplates/`. Para 
 
 ```bash
 python -m unittest
+```
+
+O GitHub corre estes testes em Windows, macOS e Linux, e experimenta a app em Chrome, Firefox e Safari (WebKit), em tamanhos de telemóvel a monitor grande. Para correr essa parte no teu computador:
+
+```bash
+python -m pip install playwright
+python -m playwright install
+python tests/browser.py
 ```

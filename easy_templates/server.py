@@ -18,13 +18,26 @@ STATIC = {"/app.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "im
 MAX_BODY = 5_000_000
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # No Windows esta opção deixaria duas apps usarem a mesma porta ao mesmo tempo.
+    allow_reuse_address = os.name != "nt"
+
+
+def is_folder(entry):
+    try:
+        return entry.is_dir()
+    except OSError:  # atalhos partidos e pastas de sistema
+        return False
+
+
 def browse(path):
     """Subpastas de uma pasta, para a janela de escolher o destino."""
     path = os.path.abspath(os.path.expanduser(path or "~"))
     if not os.path.isdir(path):
         raise TemplateError("Essa pasta não existe.")
     try:
-        folders = [e.name for e in os.scandir(path) if not e.name.startswith(".") and e.is_dir()]
+        folders = [e.name for e in os.scandir(path) if not e.name.startswith(".") and is_folder(e)]
     except OSError:
         raise TemplateError("Não tenho permissão para abrir essa pasta.") from None
     above = os.path.dirname(path)
@@ -130,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(port=8765, mine_dir=None):
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = Server(("127.0.0.1", port), Handler)
     server.token = secrets.token_urlsafe(24)
     server.store = Store(os.path.join(ROOT, "templates"), mine_dir or os.path.join(ROOT, "myTemplates"))
     server.created = set()

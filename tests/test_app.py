@@ -1,5 +1,7 @@
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -133,6 +135,24 @@ class ServerTest(Base):
         self.assertEqual(self.post("templates", {}, Host="mau.example")[0], 403)
         self.assertEqual(self.post("create", {})[0], 400)
         self.assertEqual(self.post("open", {"path": "/"})[0], 400)
+
+
+class StartTest(unittest.TestCase):
+    def start(self, port):
+        process = subprocess.Popen([sys.executable, os.path.join(ROOT, "main.py"), "--no-browser", "--port", str(port)],
+                                   stdout=subprocess.PIPE, text=True, cwd=tempfile.gettempdir())
+        self.addCleanup(process.stdout.close)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        return process.stdout.readline().split()[3]
+
+    def test_opening_twice_uses_another_port(self):
+        first = self.start(0)
+        second = self.start(int(first.rstrip("/").rpartition(":")[2]))
+        self.assertNotEqual(first, second)
+        for url in (first, second):
+            with urllib.request.urlopen(url) as page:
+                self.assertIn(b"Easy Templates", page.read())
 
 
 if __name__ == "__main__":

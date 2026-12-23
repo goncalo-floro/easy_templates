@@ -3,9 +3,9 @@ import datetime
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
-import tempfile
 
 from .tree import TemplateError, check_name, clean_tree, slugify
 
@@ -71,7 +71,10 @@ def create_project(template, parent, name, description="", gitkeep=True, git=Fal
     # Monta tudo ao lado e só no fim muda o nome: se falhar, não fica nada a meio.
     temp = None
     try:
-        temp = tempfile.mkdtemp(prefix=".easy-templates-", dir=parent)
+        # Sem tempfile.mkdtemp: no Windows daria ao projeto permissões diferentes das da pasta.
+        folder = os.path.join(parent, ".easy-templates-" + secrets.token_hex(6))
+        os.mkdir(folder)
+        temp = folder
         work = os.path.join(temp, "p")
         os.mkdir(work)
         _write(tree, work, gitkeep)
