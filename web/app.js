@@ -143,6 +143,7 @@ function newView() {
       done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, "Projeto criado"), el("span", {}, r.path),
         r.warning && el("span", {}, r.warning), el("div", {}, button("Abrir pasta", attempt(() => api("open", { path: r.path }))))));
       name.value = ""; description.value = ""; update();
+      done.scrollIntoView({ block: "nearest" });
     } catch (e) { error.textContent = e.message; }
     submit.disabled = false;
   };

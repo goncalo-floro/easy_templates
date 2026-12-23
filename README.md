@@ -2,6 +2,10 @@
 
 Cria a estrutura de pastas de um projeto a partir de um template, na pasta que escolheres.
 
+![Demonstração: criar um projeto, fazer um template e detetar projetos parecidos](docs/demo.gif)
+
+[Ver em vídeo, com mais qualidade](docs/demo.mp4)
+
 ## Começar
 
 Precisas de Python 3.9 ou mais recente. Não há nada para instalar.
