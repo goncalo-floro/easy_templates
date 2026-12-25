@@ -1,117 +1,97 @@
 # Easy Templates
 
-Cria a estrutura de pastas de um projeto a partir de um template, na pasta que escolheres.
+Cria a estrutura de pastas de um projeto num instante: escolhes um template, dás um nome, e está feito.
 
-**Experimenta em https://goncalo-floro.github.io/easy_templates/**, sem instalar nada.
+### [▶ Experimentar no browser](https://goncalo-floro.github.io/easy_templates/)
 
 ![Demonstração: criar um projeto, fazer um template e detetar projetos parecidos](demo/demo.gif)
 
-[Ver em vídeo, com mais qualidade](demo/demo.mp4)
+## Escolhe como usar
 
-## Formas de usar
+| | Como |
+|---|---|
+| **No browser** | [Abre o site](https://goncalo-floro.github.io/easy_templates/). Não instalas nada, e os ficheiros não saem do teu computador |
+| **No Windows** | [Descarrega a aplicação](https://github.com/goncalo-floro/easy_templates/releases/latest), extrai o zip e abre o `Easy Templates.exe` |
+| **No terminal** | Instala o comando `easytp`, aqui em baixo |
+| **Com Python** | Descarrega o código e corre `python main.py` |
 
-**No browser, sem instalar nada.** O [site](https://goncalo-floro.github.io/easy_templates/) corre todo no browser: as tuas pastas, projetos e templates não saem do teu computador.
+## No terminal
 
-- **Chrome e Edge no computador:** escolhes a pasta, autorizas, e os projetos são criados lá.
-- **Outros browsers:** o projeto vem num `.zip`.
-- Os teus templates ficam guardados no browser. Podes exportá-los e importá-los.
-
-O contador de visitas usa o [Abacus](https://abacus.jasoncameron.dev), um serviço externo gratuito. Conta uma visita por sessão e não recebe nada do que fazes no site.
-
-Os ficheiros do site estão em `docs/`. O GitHub Pages publica-os a partir do branch `main`.
-
-**No computador, com Python.** Funciona com qualquer browser, guarda os templates em ficheiros e pode iniciar o repositório Git.
-
-**Como aplicação de Windows.** Descarrega `easy_templates-1.0.0-windows.zip` nas [releases](https://github.com/goncalo-floro/easy_templates/releases), extrai-o e abre o `Easy Templates.exe`. Tem a sua própria janela, não abre nenhum browser e não precisa de Python instalado. Os templates ficam em `app/myTemplates`.
-
-## Começar com Python
-
-Precisas de Python 3.9 ou mais recente. Não há nada para instalar.
-
-```bash
-python main.py
-```
-
-Se o comando `python` não existir, usa `python3 main.py` (macOS e Linux) ou `py main.py` (Windows).
-
-A app abre no browser e corre só no teu computador.
-
-## No terminal, com o comando `easytp`
-
-Faz tudo o que a app faz, sem abrir nada. Precisas de Python 3.9 ou mais recente:
+Com Python 3.9 ou mais recente:
 
 ```bash
 python -m pip install https://github.com/goncalo-floro/easy_templates/archive/refs/heads/main.zip
 ```
 
-No Linux e no macOS, se o `pip` recusar, usa o [pipx](https://pipx.pypa.io): `pipx install` com o mesmo endereço. Sem instalar, na pasta do repositório: `python -m easy_templates` em vez de `easytp`.
-
 ```bash
-easytp new                               # pergunta tudo passo a passo
-easytp new website "O meu site" --git    # cria logo, na pasta onde estás
-easytp help                              # mostra todos os comandos
-easytp help new                          # opções e exemplos de um comando
+easytp new                       # pergunta tudo passo a passo
+easytp new website "O meu site"  # cria logo, na pasta onde estás
+easytp list                      # mostra os templates
+easytp help                      # mostra todos os comandos
 ```
+
+<details>
+<summary><b>Todos os comandos</b></summary>
 
 | Comando | O que faz |
 |---|---|
-| `new [TEMPLATE] [NOME]` | Cria um projeto. `--in`, `--desc`, `--git`, `--no-gitkeep`, `--open`, `--dry-run` |
-| `list`, `show`, `search` | Vê os templates, a estrutura de um, ou procura |
-| `create`, `edit` | Template Creator no terminal, com perguntas ou só com opções (`--add src/`) |
-| `copy`, `delete`, `export`, `import` | Gere os teus templates |
-| `scan PASTA` | Junta projetos parecidos e propõe templates |
-| `from PASTA` | Faz um template a partir de um projeto |
+| `new` | Cria um projeto |
+| `list`, `show`, `search` | Vê e procura templates |
+| `create`, `edit`, `copy`, `delete` | Faz e muda os teus |
+| `export`, `import` | Guarda-os em ficheiros, ou vai buscá-los |
+| `scan`, `from` | Faz templates a partir de projetos que já tens |
 | `app` | Abre a app no browser |
 | `vars`, `version`, `help` | Variáveis, versão e ajuda |
 
-Fala português ou inglês, conforme o computador. Para escolher: `EASY_TEMPLATES_LANG=pt`.
+`easytp help new` mostra as opções e exemplos de um comando.
 
-Instalado, os teus templates ficam em `~/.easy-templates/myTemplates`. Para usar os de outra pasta, como a deste repositório, põe o caminho em `EASY_TEMPLATES_DIR`.
+Se o `pip` recusar instalar (acontece no Linux e no macOS), usa `pipx install` com o mesmo endereço.
 
-## Línguas
-
-O site e a app aparecem na língua do browser: português, inglês, espanhol, francês ou alemão. Também se pode escolher no topo. Noutras línguas aparecem em inglês e, no Chrome e no Edge do computador, são traduzidos pelo próprio browser. As traduções estão em `docs/lang.js`.
+</details>
 
 ## O que faz
 
-- **Novo projeto:** escolhes um template, dás nome e descrição, escolhes a pasta de destino e a app cria tudo lá. Nunca escreve por cima de uma pasta que já exista.
-- **Template Creator:** montas pastas e ficheiros, com uma descrição para o template e para cada pasta, e conteúdo inicial para os ficheiros.
-- **Abrir e fechar pastas:** carrega numa pasta para esconder ou mostrar o que tem dentro. Só muda o que vês, não o template.
-- **myTemplates:** os teus templates. Podes usar, editar, duplicar, apagar, exportar e importar.
-- **Detetar parecidos:** indicas a pasta onde tens os projetos e a app junta os que têm a mesma organização e propõe um template. Só lê nomes, nunca o conteúdo dos ficheiros.
+- **Novo projeto:** vês a estrutura antes de a criar. Nunca escreve por cima do que já existe.
+- **Template Creator:** montas os teus próprios templates.
+- **Detetar parecidos:** junta os projetos que já tens com a mesma organização e propõe um template. Só lê nomes, nunca o conteúdo.
 
-## Variáveis
+Aparece na tua língua: português, inglês, espanhol, francês ou alemão.
 
-Funcionam nos nomes e no conteúdo dos ficheiros: `{{nome}}`, `{{slug}}`, `{{descricao}}`, `{{data}}` e `{{ano}}`.
+<details>
+<summary><b>Preencher nomes e textos sozinho</b></summary>
 
-## Onde ficam os templates
+Estas variáveis funcionam nos nomes e no conteúdo dos ficheiros:
 
-- `docs/templates.json`: os que aparecem no site. É uma lista à parte: o que guardares em `myTemplates/` não vai para lá.
-- `templates/`: gerais da versão Python, iguais para toda a gente.
-- `myTemplates/`: os teus, um ficheiro JSON cada. Faz commit para os teres noutro computador.
+| Escreves | Fica |
+|---|---|
+| `{{nome}}` | O meu site |
+| `{{slug}}` | o-meu-site |
+| `{{descricao}}` | A descrição que deste |
+| `{{data}}` e `{{ano}}` | A data e o ano de hoje |
 
-Quem clonar o repositório recebe também os que estão em `myTemplates/`. Para começar do zero, basta apagar esses ficheiros.
+</details>
 
-## Criar o `.exe`
+<details>
+<summary><b>Onde ficam os teus templates</b></summary>
 
-`windows/build.sh saida/` cria o zip de Windows a partir de Linux. Precisa do `gcc-mingw-w64-x86-64`, do `zip` e do [uv](https://docs.astral.sh/uv/).
+| Versão | Sítio |
+|---|---|
+| Site | No teu browser. Exporta-os para os teres noutro lado |
+| Aplicação de Windows | `app\myTemplates` |
+| `python main.py` | `myTemplates/` |
+| `easytp` instalado | `~/.easy-templates/myTemplates`, ou a pasta que puseres em `EASY_TEMPLATES_DIR` |
 
-## Testes
+</details>
 
-```bash
-python -m unittest
-```
+<details>
+<summary><b>Mexer no código</b></summary>
 
-Há também um teste que usa a app em Chrome, Firefox e Safari (WebKit), em janelas de vários tamanhos:
+- `docs/` é o site, `easy_templates/` é a parte em Python e `windows/` é a aplicação de Windows.
+- Os templates que vêm incluídos estão em `docs/templates.json` e `templates/`, e as traduções em `docs/lang.js`.
+- Testes: `python -m unittest` e, em vários browsers, `python tests/browser.py` (precisa do Playwright).
+- Criar o `.exe`: `windows/build.sh saida/`, em Linux, com `gcc-mingw-w64-x86-64`, `zip` e [uv](https://docs.astral.sh/uv/). O GitHub Actions também o cria.
+- As visitas ao site são contadas pelo [Abacus](https://abacus.jasoncameron.dev), uma por sessão.
 
-```bash
-python -m pip install playwright
-python -m playwright install
-python tests/browser.py
-```
+</details>
 
-Com o GitHub Actions ativo na conta, `.github/workflows/testes.yml` corre os dois em Windows, macOS e Linux.
-
-## Licença
-
-[MIT](LICENSE).
+Licença [MIT](LICENSE).
