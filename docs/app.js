@@ -153,7 +153,7 @@ function newView() {
   const gitkeep = el("input", { type: "checkbox", checked: form.gitkeep ?? true }), git = el("input", { type: "checkbox", checked: form.git ?? false });
   const error = el("p", { className: "error", role: "alert" }), done = el("div"), info = el("div"), preview = el("div"), list = el("div", { className: "pick" });
   const asZip = web && !Local.canPick;
-  const submit = el("button", { className: "main" }, asZip ? "Descarregar .zip" : tr("Criar projeto"));
+  const submit = el("button", { className: "main" }, asZip ? tr("Descarregar .zip") : tr("Criar projeto"));
   const chosen = () => state.templates.find(t => keyOf(t) === state.chosen);
 
   const update = () => {
@@ -223,13 +223,13 @@ function creatorView() {
     siblings.push(node); if (parent) closed.delete(parent); focusNode = node; touch(); draw();
   };
   const branch = siblings => el("ul", {}, siblings.map(n => {
-    const label = n.type === "dir" ? "pasta" : tr("ficheiro");
+    const label = n.type === "dir" ? tr("pasta") : tr("ficheiro");
     const input = el("input", { type: "text", className: "name", value: n.name, placeholder: n.type === "dir" ? tr("nome da pasta") : tr("nome do ficheiro"), "aria-label": n.type === "dir" ? tr("Nome da pasta") : tr("Nome do ficheiro"), spellcheck: false,
       oninput: e => { n.name = e.target.value; touch(); }, onkeydown: e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(siblings, n.type); } } });
     // Numa pasta mostra ou esconde o que tem dentro; num ficheiro, o conteúdo.
     const open = n.type === "dir" ? n.children.length > 0 && !closed.has(n) : Boolean(n.open);
     const fold = el("button", { type: "button", className: "fold", disabled: n.type === "dir" && !n.children.length, "aria-expanded": String(open),
-      "aria-label": tr(open ? "Fechar {name}" : "Abrir {name}", { name: n.name || label }), onclick: () => {
+      "aria-label": open ? tr("Fechar {name}", { name: n.name || label }) : tr("Abrir {name}", { name: n.name || label }), onclick: () => {
         if (n.type === "file") n.open = !n.open; else closed.has(n) ? closed.delete(n) : closed.add(n);
         foldNode = n; draw();
       } }, chevron(n), el("span", { className: "ico " + n.type }));
@@ -239,7 +239,7 @@ function creatorView() {
       el("input", { type: "text", className: "note", value: n.note, maxLength: 500, placeholder: tr("descrição"), "aria-label": tr("Descrição"), oninput: e => { n.note = e.target.value; touch(); } }),
       el("div", { className: "acts" },
         n.type === "dir" ? [button(tr("+ pasta"), () => add(n.children, "dir", n), "plain"), button(tr("+ ficheiro"), () => add(n.children, "file", n), "plain")]
-          : button(n.open ? "Fechar" : tr("Conteúdo"), () => { n.open = !n.open; draw(); }, "plain"),
+          : button(n.open ? tr("Fechar") : tr("Conteúdo"), () => { n.open = !n.open; draw(); }, "plain"),
         button(tr("Remover"), () => {
           if (n.type === "dir" && n.children.length && !confirm(tr("Remover “{name}” e tudo o que tem dentro?", { name: n.name }))) return;
           siblings.splice(siblings.indexOf(n), 1); touch(); draw();

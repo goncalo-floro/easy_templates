@@ -174,6 +174,11 @@ class LanguageTest(unittest.TestCase):
         with open(os.path.join(ROOT, "docs", "templates.json"), encoding="utf-8") as f:
             used.update(t["description"] for t in json.load(f))
         self.assertGreater(len(used), 100)
+        with open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8") as f:
+            script = f.read()
+        same = {"myTemplates"}  # não se traduz
+        loose = [t for t in texts if t not in same and re.search(r"(?<!tr\()" + re.escape(json.dumps(t, ensure_ascii=False)), script)]
+        self.assertEqual(loose, [])
         self.assertEqual([t for t in used if t not in texts], [])
         self.assertTrue(all(len(t) == 4 and all(t) for t in texts.values()))
 
