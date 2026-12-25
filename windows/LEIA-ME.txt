@@ -8,3 +8,15 @@ assinatura paga. Carrega em "Mais informações" e depois em "Executar mesmo ass
 
 Os teus templates ficam na pasta app\myTemplates. Ao mudares para uma versão nova,
 copia-a para lá.
+
+
+ENGLISH
+
+1. Extract the whole zip to a folder of yours. Don't open it from inside the zip.
+2. Open "Easy Templates.exe". It shows up in the language of your Windows.
+
+If Windows shows "Windows protected your PC", it is because the application has no paid
+signature. Press "More info" and then "Run anyway".
+
+Your templates are kept in the app\myTemplates folder. When you move to a new version,
+copy that folder over.

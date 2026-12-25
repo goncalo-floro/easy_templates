@@ -30,7 +30,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     }
     if (!run || !set_home || GetFileAttributesW(script) == INVALID_FILE_ATTRIBUTES) {
         MessageBoxW(NULL, L"N\u00e3o encontrei os ficheiros da aplica\u00e7\u00e3o.\n\n"
-                          L"Extrai o zip completo para uma pasta e abre o Easy Templates.exe a partir de l\u00e1.",
+                          L"Extrai o zip completo para uma pasta e abre o Easy Templates.exe a partir de l\u00e1.\n\n"
+                          L"The application files are missing. Extract the whole zip to a folder and open it from there.",
                     L"Easy Templates", MB_ICONERROR);
         return 1;
     }

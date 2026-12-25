@@ -1,0 +1,43 @@
+name: Aplicação de Windows
+
+on:
+  push:
+    paths: ["windows/**", "docs/**", "easy_templates/**", "tests/windows_app.py", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  criar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update -q && sudo apt-get install -yq gcc-mingw-w64-x86-64 zip
+      - run: sh windows/build.sh saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: easy_templates-windows
+          path: saida/*.zip
+
+  abrir:
+    needs: criar
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: easy_templates-windows
+      - run: python -m pip install playwright
+      - shell: pwsh
+        run: |
+          Expand-Archive (Get-Item *.zip) -DestinationPath aplicacao
+          python tests/windows_app.py (Get-ChildItem aplicacao)[0].FullName

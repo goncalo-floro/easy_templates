@@ -9,8 +9,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 WEBVIEW2 = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
-NO_WEBVIEW2 = ("Falta um componente do Windows, o Microsoft WebView2. É grátis e já vem na maioria dos computadores.\n\n"
-               "Queres descarregá-lo do site da Microsoft?")
+PORTUGUESE = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x16
+if PORTUGUESE:
+    NO_WEBVIEW2 = ("Falta um componente do Windows, o Microsoft WebView2. É grátis e já vem na maioria dos computadores.\n\n"
+                   "Queres descarregá-lo do site da Microsoft?")
+    FAILED = "A aplicação não conseguiu arrancar."
+else:
+    NO_WEBVIEW2 = ("A Windows component is missing, Microsoft WebView2. It's free and most computers already have it.\n\n"
+                   "Do you want to download it from Microsoft's website?")
+    FAILED = "The application couldn't start."
 
 
 def message(text, flags):
@@ -64,5 +71,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        message("A aplicação não conseguiu arrancar.\n\n" + traceback.format_exc()[-1500:], 0x10)
+        message(FAILED + "\n\n" + traceback.format_exc()[-1500:], 0x10)
         sys.exit(1)
