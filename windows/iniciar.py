@@ -54,6 +54,8 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     webview.settings["ALLOW_DOWNLOADS"] = True  # exportar templates
+    if os.environ.get("EASY_TEMPLATES_TEST_PORT"):  # tests/windows_app.py
+        webview.settings["REMOTE_DEBUGGING_PORT"] = int(os.environ["EASY_TEMPLATES_TEST_PORT"])
     window = webview.create_window("Easy Templates", f"http://127.0.0.1:{server.server_port}/",
                                    width=1240, height=860, min_size=(420, 480), text_select=True)
 

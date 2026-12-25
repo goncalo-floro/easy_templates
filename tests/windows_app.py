@@ -8,10 +8,15 @@ import time
 from playwright.sync_api import expect, sync_playwright
 
 folder = os.path.abspath(sys.argv[1])
-env = {**os.environ, "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--remote-debugging-port=9333"}
+env = {**os.environ, "EASY_TEMPLATES_TEST_PORT": "9333"}
 app = subprocess.Popen([os.path.join(folder, "Easy Templates.exe")], env=env, cwd=tempfile.gettempdir())
 try:
     with sync_playwright() as p, tempfile.TemporaryDirectory() as home:
+        def windows():
+            command = "(Get-Process | Where-Object MainWindowTitle).MainWindowTitle"
+            return subprocess.run(["powershell", "-Command", command], capture_output=True, text=True).stdout
+
+        browser = None
         for attempt in range(60):
             assert app.poll() is None, f"a aplicação fechou-se com o código {app.returncode}"
             try:
@@ -21,9 +26,9 @@ try:
             except Exception:  # noqa: BLE001 - ainda está a abrir
                 pass
             time.sleep(1)
+        titles = windows()
+        assert browser and "Easy Templates" in titles, f"janelas abertas: {titles}"
         page = browser.contexts[0].pages[0]
-        titles = subprocess.run(["powershell", "-Command", "(Get-Process | Where-Object MainWindowTitle).MainWindowTitle"], capture_output=True, text=True).stdout
-        assert "Easy Templates" in titles, titles
         print("janela aberta; línguas do sistema:", page.evaluate("navigator.languages"), flush=True)
         for lang, tab, name, create, done in (("en", "New project", "Project name", "Create project", "Project created"),
                                               ("pt", "Novo projeto", "Nome do projeto", "Criar projeto", "Projeto criado")):
