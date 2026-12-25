@@ -44,7 +44,7 @@ try:
         page.get_by_label("Nome", exact=True).fill("Teste do Windows")
         page.get_by_role("button", name="Guardar template").click()
         saved = os.path.join(folder, "app", "myTemplates", "teste-do-windows.json")
-        expect(page.locator(".list")).to_contain_text("Teste do Windows")
+        expect(page.locator(".list").first).to_contain_text("Teste do Windows")
         assert os.path.isfile(saved)
         print("OK aplicação de Windows", flush=True)
 finally:
