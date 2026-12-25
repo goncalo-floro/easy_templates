@@ -8,7 +8,7 @@ Cria a estrutura de pastas de um projeto a partir de um template, na pasta que e
 
 [Ver em vídeo, com mais qualidade](demo/demo.mp4)
 
-## Duas formas de usar
+## Formas de usar
 
 **No browser, sem instalar nada.** O [site](https://goncalo-floro.github.io/easy_templates/) corre todo no browser: as tuas pastas, projetos e templates não saem do teu computador.
 
@@ -35,6 +35,42 @@ python main.py
 Se o comando `python` não existir, usa `python3 main.py` (macOS e Linux) ou `py main.py` (Windows).
 
 A app abre no browser e corre só no teu computador.
+
+## No terminal, com o comando `easytp`
+
+Faz tudo o que a app faz, sem abrir nada. Precisas de Python 3.9 ou mais recente:
+
+```bash
+python -m pip install https://github.com/goncalo-floro/easy_templates/archive/refs/heads/main.zip
+```
+
+No Linux e no macOS, se o `pip` recusar, usa o [pipx](https://pipx.pypa.io): `pipx install` com o mesmo endereço. Sem instalar, na pasta do repositório: `python -m easy_templates` em vez de `easytp`.
+
+```bash
+easytp new                               # pergunta tudo passo a passo
+easytp new website "O meu site" --git    # cria logo, na pasta onde estás
+easytp help                              # mostra todos os comandos
+easytp help new                          # opções e exemplos de um comando
+```
+
+| Comando | O que faz |
+|---|---|
+| `new [TEMPLATE] [NOME]` | Cria um projeto. `--in`, `--desc`, `--git`, `--no-gitkeep`, `--open`, `--dry-run` |
+| `list`, `show`, `search` | Vê os templates, a estrutura de um, ou procura |
+| `create`, `edit` | Template Creator no terminal, com perguntas ou só com opções (`--add src/`) |
+| `copy`, `delete`, `export`, `import` | Gere os teus templates |
+| `scan PASTA` | Junta projetos parecidos e propõe templates |
+| `from PASTA` | Faz um template a partir de um projeto |
+| `app` | Abre a app no browser |
+| `vars`, `version`, `help` | Variáveis, versão e ajuda |
+
+Fala português ou inglês, conforme o computador. Para escolher: `EASY_TEMPLATES_LANG=pt`.
+
+Instalado, os teus templates ficam em `~/.easy-templates/myTemplates`. Para usar os de outra pasta, como a deste repositório, põe o caminho em `EASY_TEMPLATES_DIR`.
+
+## Línguas
+
+O site e a app aparecem na língua do browser: português, inglês, espanhol, francês ou alemão. Também se pode escolher no topo. Noutras línguas aparecem em inglês e, no Chrome e no Edge do computador, são traduzidos pelo próprio browser. As traduções estão em `docs/lang.js`.
 
 ## O que faz
 

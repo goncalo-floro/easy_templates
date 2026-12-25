@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "easy-templates"
+description = "Cria a estrutura de pastas de um projeto a partir de um template."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dynamic = ["version"]
+
+[project.urls]
+Site = "https://goncalo-floro.github.io/easy_templates/"
+
+[project.scripts]
+easytp = "easy_templates.cli:main"
+
+# O site vai dentro do pacote: traz os templates gerais, as traduções e a app.
+[tool.setuptools]
+packages = ["easy_templates", "easy_templates.docs"]
+package-dir = { "easy_templates.docs" = "docs" }
+
+[tool.setuptools.package-data]
+"easy_templates.docs" = ["*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "easy_templates.__version__" }

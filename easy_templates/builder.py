@@ -7,6 +7,7 @@ import secrets
 import shutil
 import subprocess
 
+from .lang import tr
 from .tree import TemplateError, check_name, clean_tree, slugify
 
 _VAR = re.compile(r"\{\{\s*(nome|slug|descricao|data|ano)\s*\}\}")
@@ -62,10 +63,10 @@ def create_project(template, parent, name, description="", gitkeep=True, git=Fal
     name = check_name((name or "").strip())
     parent = os.path.expanduser((parent or "").strip())
     if not os.path.isabs(parent) or not os.path.isdir(parent):
-        raise TemplateError("Escolhe uma pasta de destino que exista.")
+        raise TemplateError(tr("Escolhe uma pasta de destino que exista."))
     target = os.path.join(parent, name)
     if os.path.lexists(target):
-        raise TemplateError(f"Já existe “{name}” nessa pasta. Escolhe outro nome.")
+        raise TemplateError(tr("Já existe “{name}” nessa pasta. Escolhe outro nome.", name=name))
     tree = render_tree(template["tree"], variables(name, description or ""))
 
     # Monta tudo ao lado e só no fim muda o nome: se falhar, não fica nada a meio.
@@ -80,9 +81,9 @@ def create_project(template, parent, name, description="", gitkeep=True, git=Fal
         _write(tree, work, gitkeep)
         os.rename(work, target)
     except PermissionError:
-        raise TemplateError("Não tenho permissão para escrever nessa pasta.") from None
+        raise TemplateError(tr("Não tenho permissão para escrever nessa pasta.")) from None
     except OSError as error:
-        raise TemplateError(f"Não consegui criar o projeto: {error.strerror or error}") from None
+        raise TemplateError(tr("Não consegui criar o projeto: {what}", what=error.strerror or error)) from None
     finally:
         if temp:
             shutil.rmtree(temp, ignore_errors=True)
@@ -93,5 +94,5 @@ def create_project(template, parent, name, description="", gitkeep=True, git=Fal
             subprocess.run(["git", "init", "-q"], cwd=target, check=True, capture_output=True, timeout=20,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # sem janela preta no Windows
         except (OSError, subprocess.SubprocessError):
-            warning = "O projeto foi criado, mas o git init falhou. O Git está instalado?"
+            warning = tr("O projeto foi criado, mas o git init falhou. O Git está instalado?")
     return {"path": target, "warning": warning}

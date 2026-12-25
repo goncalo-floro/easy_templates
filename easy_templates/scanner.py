@@ -6,6 +6,7 @@ import math
 import os
 from collections import Counter
 
+from .lang import tr
 from .tree import TemplateError, check_name
 
 IGNORE = {"node_modules", "__pycache__", "venv", "env", "bin", "obj", "build", "dist", "target",
@@ -113,7 +114,7 @@ def suggest(projects):
                 for key, count in counts.items() if count >= need}
 
     def note(field, key):
-        return f"Em {sum(key in p[field] for p in projects)} de {n} projetos" if n > 1 else ""
+        return tr("Em {k} de {n} projetos", k=sum(key in p[field] for p in projects), n=n) if n > 1 else ""
 
     root, index = [], {}
     for key, original in sorted(shared("dirs").items(), key=lambda kv: (kv[0].count("/"), kv[0])):
@@ -126,14 +127,14 @@ def suggest(projects):
         root.append({"type": "file", "name": original, "note": note("files", key),
                      "content": README if key == "readme.md" else ""})
     names = [p["name"] for p in projects]
-    return {"name": names[0] if n == 1 else "Template de " + ", ".join(names[:2]) + (" e outros" if n > 2 else ""),
-            "description": "Baseado em " + ", ".join(names) + ".", "tags": [], "tree": root}
+    return {"name": names[0] if n == 1 else tr("Template de {names} e outros" if n > 2 else "Template de {names}", names=", ".join(names[:2])),
+            "description": tr("Baseado em {names}.", names=", ".join(names)), "tags": [], "tree": root}
 
 
 def scan(path, single=False):
     path = os.path.expanduser((path or "").strip())
     if not os.path.isabs(path) or not os.path.isdir(path):
-        raise TemplateError("Escolhe uma pasta que exista.")
+        raise TemplateError(tr("Escolhe uma pasta que exista."))
     if single:
         groups = [{"projects": [read_project(path)], "similarity": None}]
     else:
@@ -142,9 +143,9 @@ def scan(path, single=False):
                               if e.is_dir(follow_symlinks=False) and _wanted(e.name)
                               and not e.name.startswith(".")), key=str.lower)
         except OSError:
-            raise TemplateError("Não consigo ler essa pasta.") from None
+            raise TemplateError(tr("Não consigo ler essa pasta.")) from None
         if len(folders) > 150:
-            raise TemplateError("Essa pasta tem mais de 150 subpastas. Escolhe a pasta onde guardas os projetos.")
+            raise TemplateError(tr("Essa pasta tem mais de 150 subpastas. Escolhe a pasta onde guardas os projetos."))
         projects = [p for p in map(read_project, folders) if p["dirs"] or p["files"]]
         groups = group(projects)
     return [{"projects": [p["name"] for p in g["projects"]], "similarity": g["similarity"],

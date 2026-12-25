@@ -1,4 +1,5 @@
 "use strict";
+I18N.start();
 const $ = (selector, root = document) => root.querySelector(selector);
 const view = $("#view"), picker = $("#picker");
 const token = $("meta[name=token]").content;
@@ -22,8 +23,8 @@ async function api(action, data = {}) {
   if (web) return Local.run(action, data);
   let response;
   try {
-    response = await fetch("/api/" + action, { method: "POST", headers: { "X-Token": token, "Content-Type": "application/json" }, body: JSON.stringify(data) });
-  } catch { throw new Error("A app já não está a correr. Volta a executar python main.py."); }
+    response = await fetch("/api/" + action, { method: "POST", headers: { "X-Token": token, "X-Lang": I18N.lang, "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  } catch { throw new Error(tr("A app já não está a correr. Volta a executar python main.py.")); }
   const result = await response.json();
   if (!response.ok) throw new Error(result.error);
   return result;
@@ -39,16 +40,22 @@ const remember = { get(k) { try { return localStorage.getItem(k) || ""; } catch 
 const clone = value => JSON.parse(JSON.stringify(value));
 const keyOf = t => t.source + "/" + t.id;
 
+// Os templates gerais aparecem na língua da pessoa. Os nomes das pastas e dos ficheiros ficam como são criados.
+function localize(t) {
+  if (t.source !== "general") return t;
+  const notes = nodes => nodes.map(n => ({ ...n, note: tr(n.note), ...(n.children && { children: notes(n.children) }) }));
+  return { ...t, name: tr(t.name), description: tr(t.description), tags: t.tags.map(tag => tr(tag)), tree: notes(t.tree) };
+}
 async function loadTemplates() {
   const { templates, warnings, native } = await api("templates");
-  state.templates = templates;
+  state.templates = templates.map(localize);
   state.native = native;
-  if (warnings.length) toast("Não consegui abrir: " + warnings.join("; "));
+  if (warnings.length) toast(tr("Não consegui abrir: {what}", { what: warnings.join("; ") }));
 }
 function count(tree) {
   let dirs = 0, files = 0;
   (function walk(nodes) { for (const n of nodes) n.type === "dir" ? (dirs++, walk(n.children)) : files++; })(tree);
-  return `${dirs} ${dirs === 1 ? "pasta" : "pastas"} e ${files} ${files === 1 ? "ficheiro" : "ficheiros"}`;
+  return tr("{a} e {b}", { a: tr("{n} pasta|{n} pastas", { n: dirs }), b: tr("{n} ficheiro|{n} ficheiros", { n: files }) });
 }
 
 // ---------- árvore só de leitura ----------
@@ -62,11 +69,11 @@ function projectValues(project, description) {
 const fillName = (text, project, description) => { const values = projectValues(project, description); return text.replace(VARIABLES, (_, key) => values[key]); };
 // Pastas fechadas. Só muda o que se vê, nunca o template.
 const closed = new WeakSet();
-const inside = n => n.children.length === 1 ? "1 item" : n.children.length + " itens";
+const inside = n => tr("{n} item|{n} itens", { n: n.children.length });
 const chevron = n => el("span", { className: "chev" + (n.type === "dir" && n.children.length ? "" : " none"), "aria-hidden": "true" });
 function treeView(nodes, name = x => x) {
   return el("ul", { className: "tree" }, nodes.map(n => {
-    const label = [chevron(n), el("span", { className: "ico " + n.type }), el("span", { className: n.type === "dir" ? "dir" : "" }, name(n.name))];
+    const label = [chevron(n), el("span", { className: "ico " + n.type }), el("span", { className: n.type === "dir" ? "dir" : "", translate: false }, name(n.name))];
     const note = n.note && el("span", { className: "note" }, n.note);
     if (n.type === "file" || !n.children.length) return el("li", {}, label, note);
     const children = Object.assign(treeView(n.children, name), { className: "" });
@@ -78,8 +85,8 @@ function treeView(nodes, name = x => x) {
   }));
 }
 function openFolder(title, tree, name) {
-  return el("section", { className: "open", "aria-label": "Estrutura" }, el("div", { className: "tab" }, title),
-    el("div", { className: "body" }, tree.length ? treeView(tree, name) : el("p", { className: "soft" }, "Este template ainda não tem pastas.")));
+  return el("section", { className: "open", "aria-label": tr("Estrutura") }, el("div", { className: "tab" }, title),
+    el("div", { className: "body" }, tree.length ? treeView(tree, name) : el("p", { className: "soft" }, tr("Este template ainda não tem pastas."))));
 }
 
 // ---------- escolher uma pasta ----------
@@ -87,15 +94,15 @@ async function pickFolder(start) {
   if (state.native) return (await api("pick", { path: start })).path; // janela do Windows
   return new Promise(resolve => {
     let current = "";
-    const error = el("p", { className: "error", role: "alert" }), path = el("p", { className: "path" }), folders = el("div", { className: "folders" }), places = el("div", { className: "row" });
+    const error = el("p", { className: "error", role: "alert" }), path = el("p", { className: "path", translate: false }), folders = el("div", { className: "folders" }), places = el("div", { className: "row" });
     const go = async where => {
       try {
         const r = await api("browse", { path: where });
         error.textContent = ""; current = r.path; path.textContent = r.path;
-        places.replaceChildren(button("Pasta pessoal", () => go(r.home)), ...r.drives.map(d => button(d, () => go(d))));
-        folders.replaceChildren(...[r.parent && button("Subir um nível", () => go(r.parent)),
-          ...r.folders.map(f => el("button", { type: "button", onclick: () => go(r.path.endsWith(r.sep) ? r.path + f : r.path + r.sep + f) }, el("span", { className: "ico dir" }), f)),
-          !r.folders.length && el("p", { className: "soft" }, "Não há subpastas aqui.")].filter(Boolean));
+        places.replaceChildren(button(tr("Pasta pessoal"), () => go(r.home)), ...r.drives.map(d => button(d, () => go(d))));
+        folders.replaceChildren(...[r.parent && button(tr("Subir um nível"), () => go(r.parent)),
+          ...r.folders.map(f => el("button", { type: "button", onclick: () => go(r.path.endsWith(r.sep) ? r.path + f : r.path + r.sep + f) }, el("span", { className: "ico dir" }), el("span", { translate: false }, f))),
+          !r.folders.length && el("p", { className: "soft" }, tr("Não há subpastas aqui."))].filter(Boolean));
         folders.scrollTop = 0;
       } catch (e) {
         if (!current && where) return go("");
@@ -103,8 +110,8 @@ async function pickFolder(start) {
       }
     };
     let result = null;
-    picker.replaceChildren(el("h2", {}, "Escolher pasta"), path, places, folders, error,
-      el("div", { className: "row" }, button("Usar esta pasta", () => { result = current; picker.close(); }, "main"), button("Cancelar", () => picker.close())));
+    picker.replaceChildren(el("h2", {}, tr("Escolher pasta")), path, places, folders, error,
+      el("div", { className: "row" }, button(tr("Usar esta pasta"), () => { result = current; picker.close(); }, "main"), button(tr("Cancelar"), () => picker.close())));
     picker.addEventListener("close", () => resolve(result), { once: true });
     picker.showModal();
     go(start);
@@ -112,7 +119,7 @@ async function pickFolder(start) {
 }
 function folderField(label, input, onpick) {
   return el("div", { className: "field" }, el("label", { className: "field" }, label, input),
-    el("div", { className: "row" }, button("Escolher pasta…", attempt(async () => {
+    el("div", { className: "row" }, button(tr("Escolher pasta…"), attempt(async () => {
       const chosen = await pickFolder(input.value.trim());
       if (chosen) { input.value = chosen; onpick(chosen); }
     }))));
@@ -122,17 +129,17 @@ function folderField(label, input, onpick) {
 function webFolder(label, onpick) {
   const name = el("span", { className: "chosen" }), hint = el("p", { className: "soft small" });
   const show = () => {
-    name.replaceChildren(...Local.folderName ? [el("span", { className: "ico dir" }), Local.folderName] : ["Nenhuma pasta escolhida"]);
-    choose.textContent = Local.folderName ? "Mudar pasta…" : "Escolher pasta…";
+    name.replaceChildren(...Local.folderName ? [el("span", { className: "ico dir" }), Local.folderName] : [tr("Nenhuma pasta escolhida")]);
+    choose.textContent = Local.folderName ? tr("Mudar pasta…") : tr("Escolher pasta…");
   };
   const choose = button("", attempt(async () => { if (await Local.pick()) { show(); onpick(); } }));
-  hint.textContent = "O browser pede-te autorização. Se recusar a pasta Documentos ou Transferências, escolhe uma lá dentro.";
+  hint.textContent = tr("O browser pede-te autorização. Se recusar a pasta Documentos ou Transferências, escolhe uma lá dentro.");
   show();
   return el("div", { className: "field" }, el("strong", {}, label), el("div", { className: "row" }, name, choose), hint);
 }
 function filesFolder(onpick) {
   const input = el("input", { type: "file", webkitdirectory: true, onchange: () => { Local.useFiles(input.files); onpick(); } });
-  return el("label", { className: "field" }, "Pasta", input, el("span", { className: "soft small" }, "O browser pode chamar a isto “carregar”, mas os ficheiros não saem do teu computador."));
+  return el("label", { className: "field" }, tr("Pasta"), input, el("span", { className: "soft small" }, tr("O browser pode chamar a isto “carregar”, mas os ficheiros não saem do teu computador.")));
 }
 
 // ---------- novo projeto ----------
@@ -140,18 +147,18 @@ function newView() {
   const form = state.form;
   form.parent ??= remember.get("parent");
   if (!state.templates.some(t => keyOf(t) === state.chosen)) state.chosen = state.templates[0] && keyOf(state.templates[0]);
-  const name = el("input", { type: "text", value: form.name || "", placeholder: "O meu projeto", maxLength: 120, autocomplete: "off" });
-  const description = el("textarea", { value: form.description || "", placeholder: "Entra no README do projeto" });
-  const parent = el("input", { type: "text", value: form.parent, placeholder: "Pasta onde guardas os projetos", autocomplete: "off", spellcheck: false });
+  const name = el("input", { type: "text", value: form.name || "", placeholder: tr("O meu projeto"), maxLength: 120, autocomplete: "off" });
+  const description = el("textarea", { value: form.description || "", placeholder: tr("Entra no README do projeto") });
+  const parent = el("input", { type: "text", value: form.parent, placeholder: tr("Pasta onde guardas os projetos"), autocomplete: "off", spellcheck: false });
   const gitkeep = el("input", { type: "checkbox", checked: form.gitkeep ?? true }), git = el("input", { type: "checkbox", checked: form.git ?? false });
   const error = el("p", { className: "error", role: "alert" }), done = el("div"), info = el("div"), preview = el("div"), list = el("div", { className: "pick" });
   const asZip = web && !Local.canPick;
-  const submit = el("button", { className: "main" }, asZip ? "Descarregar .zip" : "Criar projeto");
+  const submit = el("button", { className: "main" }, asZip ? "Descarregar .zip" : tr("Criar projeto"));
   const chosen = () => state.templates.find(t => keyOf(t) === state.chosen);
 
   const update = () => {
     Object.assign(form, { name: name.value, description: description.value, parent: parent.value, gitkeep: gitkeep.checked, git: git.checked });
-    const t = chosen(), title = name.value.trim() || "O meu projeto";
+    const t = chosen(), title = name.value.trim() || tr("O meu projeto");
     if (!t) return;
     info.replaceChildren(el("h1", {}, t.name), el("p", { className: "soft" }, t.description));
     preview.replaceChildren(openFolder(title, t.tree, text => fillName(text, title, description.value)));
@@ -162,7 +169,7 @@ function newView() {
       return items.length ? [el("h2", {}, title), ...items.map(t => el("button", { type: "button", "aria-pressed": String(keyOf(t) === state.chosen),
         onclick: () => { state.chosen = keyOf(t); drawList(); update(); $("[aria-pressed=true]", list).focus(); } }, t.name))] : [];
     };
-    list.replaceChildren(...section("myTemplates", "mine"), ...section("Gerais", "general"));
+    list.replaceChildren(...section("myTemplates", "mine"), ...section(tr("Gerais"), "general"));
   };
   for (const field of [name, description, parent, gitkeep, git]) field.addEventListener("input", () => { error.textContent = ""; update(); });
 
@@ -171,11 +178,11 @@ function newView() {
     error.textContent = ""; done.replaceChildren(); submit.disabled = true;
     try {
       const t = chosen();
-      if (!t) throw new Error("Escolhe um template.");
+      if (!t) throw new Error(tr("Escolhe um template."));
       const r = await api("create", { source: t.source, id: t.id, name: name.value, description: description.value, parent: parent.value, gitkeep: gitkeep.checked, git: git.checked });
       remember.set("parent", parent.value.trim());
-      done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, r.zip ? "Projeto descarregado" : "Projeto criado"), el("span", {}, r.path),
-        r.warning && el("span", {}, r.warning), !web && el("div", {}, button("Abrir pasta", attempt(() => api("open", { path: r.path }))))));
+      done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, r.zip ? tr("Projeto descarregado") : tr("Projeto criado")), el("span", {}, r.path),
+        r.warning && el("span", {}, r.warning), !web && el("div", {}, button(tr("Abrir pasta"), attempt(() => api("open", { path: r.path }))))));
       name.value = ""; description.value = ""; update();
       done.scrollIntoView({ block: "nearest" });
     } catch (e) { error.textContent = e.message; }
@@ -184,16 +191,16 @@ function newView() {
   drawList(); update();
   view.replaceChildren(el("div", { className: "new" }, list,
     el("form", { onsubmit: create }, info,
-      el("label", { className: "field" }, "Nome do projeto", name), el("label", { className: "field" }, "Descrição", description),
-      asZip ? el("p", { className: "soft" }, "Este browser não deixa um site criar pastas, por isso o projeto vem num .zip. No Chrome ou no Edge do computador é criado diretamente na tua pasta.")
-        : web ? webFolder("Criar em", () => { error.textContent = ""; }) : folderField("Criar em", parent, update),
-      el("label", { className: "check" }, gitkeep, el("span", {}, "Guardar pastas vazias no Git ", el("span", { className: "soft" }, "(põe um .gitkeep em cada uma)"))),
-      !web && el("label", { className: "check" }, git, "Iniciar repositório Git"), error, el("div", {}, submit), done), preview));
+      el("label", { className: "field" }, tr("Nome do projeto"), name), el("label", { className: "field" }, tr("Descrição"), description),
+      asZip ? el("p", { className: "soft" }, tr("Este browser não deixa um site criar pastas, por isso o projeto vem num .zip. No Chrome ou no Edge do computador é criado diretamente na tua pasta."))
+        : web ? webFolder(tr("Criar em"), () => { error.textContent = ""; }) : folderField(tr("Criar em"), parent, update),
+      el("label", { className: "check" }, gitkeep, el("span", {}, tr("Guardar pastas vazias no Git"), " ", el("span", { className: "soft" }, tr("(põe um .gitkeep em cada uma)")))),
+      !web && el("label", { className: "check" }, git, tr("Iniciar repositório Git")), error, el("div", {}, submit), done), preview));
 }
 
 // ---------- template creator ----------
 function edit(template, id = null) {
-  if (state.dirty && !confirm("Tens alterações por guardar no Template Creator. Queres descartá-las?")) return;
+  if (state.dirty && !confirm(tr("Tens alterações por guardar no Template Creator. Queres descartá-las?"))) return;
   state.draft = { name: template.name, description: template.description, tags: [...template.tags], tree: clone(template.tree) };
   state.draftId = id; state.dirty = !id;
   location.hash === "#creator" ? render() : location.hash = "creator";
@@ -205,10 +212,10 @@ const strip = nodes => nodes.map(n => n.type === "dir" ? { type: n.type, name: n
 function creatorView() {
   state.draft ??= blank();
   const draft = state.draft, touch = () => { state.dirty = true; };
-  const name = el("input", { type: "text", value: draft.name, maxLength: 80, placeholder: "Ex.: Jogo 2D", oninput: e => { draft.name = e.target.value; tab.textContent = draft.name || "Sem nome"; touch(); } });
-  const description = el("textarea", { value: draft.description, maxLength: 1000, placeholder: "Para que serve e quando usar", oninput: e => { draft.description = e.target.value; touch(); } });
-  const tags = el("input", { type: "text", value: draft.tags.join(", "), placeholder: "jogo, python", oninput: e => { draft.tags = e.target.value.split(",").map(t => t.trim()).filter(Boolean); touch(); } });
-  const error = el("p", { className: "error", role: "alert" }), tab = el("div", { className: "tab" }, draft.name || "Sem nome"), editor = el("div", { className: "editor" });
+  const name = el("input", { type: "text", value: draft.name, maxLength: 80, placeholder: tr("Ex.: Jogo 2D"), oninput: e => { draft.name = e.target.value; tab.textContent = draft.name || tr("Sem nome"); touch(); } });
+  const description = el("textarea", { value: draft.description, maxLength: 1000, placeholder: tr("Para que serve e quando usar"), oninput: e => { draft.description = e.target.value; touch(); } });
+  const tags = el("input", { type: "text", value: draft.tags.join(", "), placeholder: tr("jogo, python"), oninput: e => { draft.tags = e.target.value.split(",").map(t => t.trim()).filter(Boolean); touch(); } });
+  const error = el("p", { className: "error", role: "alert" }), tab = el("div", { className: "tab" }, draft.name || tr("Sem nome")), editor = el("div", { className: "editor" });
   let focusNode = null, foldNode = null;
 
   const add = (siblings, type, parent) => {
@@ -216,33 +223,33 @@ function creatorView() {
     siblings.push(node); if (parent) closed.delete(parent); focusNode = node; touch(); draw();
   };
   const branch = siblings => el("ul", {}, siblings.map(n => {
-    const label = n.type === "dir" ? "pasta" : "ficheiro";
-    const input = el("input", { type: "text", className: "name", value: n.name, placeholder: "nome d" + (n.type === "dir" ? "a pasta" : "o ficheiro"), "aria-label": "Nome d" + (n.type === "dir" ? "a " : "o ") + label, spellcheck: false,
+    const label = n.type === "dir" ? "pasta" : tr("ficheiro");
+    const input = el("input", { type: "text", className: "name", value: n.name, placeholder: n.type === "dir" ? tr("nome da pasta") : tr("nome do ficheiro"), "aria-label": n.type === "dir" ? tr("Nome da pasta") : tr("Nome do ficheiro"), spellcheck: false,
       oninput: e => { n.name = e.target.value; touch(); }, onkeydown: e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(siblings, n.type); } } });
     // Numa pasta mostra ou esconde o que tem dentro; num ficheiro, o conteúdo.
     const open = n.type === "dir" ? n.children.length > 0 && !closed.has(n) : Boolean(n.open);
     const fold = el("button", { type: "button", className: "fold", disabled: n.type === "dir" && !n.children.length, "aria-expanded": String(open),
-      "aria-label": (open ? "Fechar " : "Abrir ") + (n.name || label), onclick: () => {
+      "aria-label": tr(open ? "Fechar {name}" : "Abrir {name}", { name: n.name || label }), onclick: () => {
         if (n.type === "file") n.open = !n.open; else closed.has(n) ? closed.delete(n) : closed.add(n);
         foldNode = n; draw();
       } }, chevron(n), el("span", { className: "ico " + n.type }));
     if (n === foldNode) queueMicrotask(() => fold.focus());
     if (n === focusNode) queueMicrotask(() => input.focus());
     return el("li", {}, el("div", { className: "item" }, fold, input,
-      el("input", { type: "text", className: "note", value: n.note, maxLength: 500, placeholder: "descrição", "aria-label": "Descrição", oninput: e => { n.note = e.target.value; touch(); } }),
+      el("input", { type: "text", className: "note", value: n.note, maxLength: 500, placeholder: tr("descrição"), "aria-label": tr("Descrição"), oninput: e => { n.note = e.target.value; touch(); } }),
       el("div", { className: "acts" },
-        n.type === "dir" ? [button("+ pasta", () => add(n.children, "dir", n), "plain"), button("+ ficheiro", () => add(n.children, "file", n), "plain")]
-          : button(n.open ? "Fechar" : "Conteúdo", () => { n.open = !n.open; draw(); }, "plain"),
-        button("Remover", () => {
-          if (n.type === "dir" && n.children.length && !confirm(`Remover “${n.name}” e tudo o que tem dentro?`)) return;
+        n.type === "dir" ? [button(tr("+ pasta"), () => add(n.children, "dir", n), "plain"), button(tr("+ ficheiro"), () => add(n.children, "file", n), "plain")]
+          : button(n.open ? "Fechar" : tr("Conteúdo"), () => { n.open = !n.open; draw(); }, "plain"),
+        button(tr("Remover"), () => {
+          if (n.type === "dir" && n.children.length && !confirm(tr("Remover “{name}” e tudo o que tem dentro?", { name: n.name }))) return;
           siblings.splice(siblings.indexOf(n), 1); touch(); draw();
         }, "plain danger"))),
-      n.type === "file" && n.open && el("div", { className: "content" }, el("textarea", { value: n.content, "aria-label": "Conteúdo de " + n.name, spellcheck: false, oninput: e => { n.content = e.target.value; touch(); } })),
+      n.type === "file" && n.open && el("div", { className: "content" }, el("textarea", { value: n.content, "aria-label": tr("Conteúdo de {name}", { name: n.name }), spellcheck: false, oninput: e => { n.content = e.target.value; touch(); } })),
       n.type === "dir" && open && branch(n.children),
       n.type === "dir" && n.children.length > 0 && !open && el("p", { className: "shut soft small" }, inside(n)));
   }));
   const draw = () => {
-    editor.replaceChildren(branch(draft.tree), el("div", { className: "row" }, button("Adicionar pasta", () => add(draft.tree, "dir")), button("Adicionar ficheiro", () => add(draft.tree, "file"))));
+    editor.replaceChildren(branch(draft.tree), el("div", { className: "row" }, button(tr("Adicionar pasta"), () => add(draft.tree, "dir")), button(tr("Adicionar ficheiro"), () => add(draft.tree, "file"))));
     focusNode = foldNode = null;
   };
   const save = async () => {
@@ -251,21 +258,21 @@ function creatorView() {
       const saved = await api("save", { id: state.draftId, template: { ...draft, tree: strip(draft.tree) } });
       state.dirty = false; state.draft = null; state.draftId = null;
       await loadTemplates();
-      state.chosen = keyOf(saved); toast(`“${saved.name}” guardado em myTemplates`); location.hash = "meus";
+      state.chosen = keyOf(saved); toast(tr("“{name}” guardado em myTemplates", { name: saved.name })); location.hash = "meus";
     } catch (e) { error.textContent = e.message; }
   };
   draw();
-  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, state.draftId ? "Editar template" : "Criar um template"),
-    el("p", { className: "soft" }, "Monta as pastas uma vez e reutiliza-as em todos os projetos. Enter num nome cria outro ao lado. Carrega no ícone de uma pasta para a fechar ou abrir.")),
+  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, state.draftId ? tr("Editar template") : tr("Criar um template")),
+    el("p", { className: "soft" }, tr("Monta as pastas uma vez e reutiliza-as em todos os projetos. Enter num nome cria outro ao lado. Carrega no ícone de uma pasta para a fechar ou abrir."))),
   el("div", { className: "creator" }, el("form", { onsubmit: e => { e.preventDefault(); save(); } },
-    el("label", { className: "field" }, "Nome", name), el("label", { className: "field" }, "Descrição", description), el("label", { className: "field" }, "Etiquetas, separadas por vírgulas", tags), error,
-    el("div", { className: "row" }, el("button", { className: "main" }, "Guardar template"), button("Começar de novo", () => {
-      if (state.dirty && !confirm("Descartar o que tens aqui?")) return;
+    el("label", { className: "field" }, tr("Nome"), name), el("label", { className: "field" }, tr("Descrição"), description), el("label", { className: "field" }, tr("Etiquetas, separadas por vírgulas"), tags), error,
+    el("div", { className: "row" }, el("button", { className: "main" }, tr("Guardar template")), button(tr("Começar de novo"), () => {
+      if (state.dirty && !confirm(tr("Descartar o que tens aqui?"))) return;
       state.draft = null; state.draftId = null; state.dirty = false; render();
     })),
-    el("div", { className: "vars" }, el("h3", {}, "Preenchido ao criar o projeto"), el("p", { className: "soft small" }, "Usa em nomes e no conteúdo dos ficheiros."),
-      el("dl", {}, [["{{nome}}", "Nome do projeto"], ["{{slug}}", "Nome sem espaços nem acentos"], ["{{descricao}}", "Descrição do projeto"], ["{{data}}", "Data de hoje"], ["{{ano}}", "Ano atual"]].flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])))),
-  el("section", { className: "open", "aria-label": "Estrutura do template" }, tab, editor)));
+    el("div", { className: "vars" }, el("h3", {}, tr("Preenchido ao criar o projeto")), el("p", { className: "soft small" }, tr("Usa em nomes e no conteúdo dos ficheiros.")),
+      el("dl", {}, [["{{nome}}", tr("Nome do projeto")], ["{{slug}}", tr("Nome sem espaços nem acentos")], ["{{descricao}}", tr("Descrição do projeto")], ["{{data}}", tr("Data de hoje")], ["{{ano}}", tr("Ano atual")]].flatMap(([k, v]) => [el("dt", { translate: false }, k), el("dd", {}, v)])))),
+  el("section", { className: "open", "aria-label": tr("Estrutura do template") }, tab, editor)));
 }
 
 // ---------- myTemplates ----------
@@ -280,28 +287,28 @@ function exportTemplate(t) {
 }
 function mineView() {
   const reload = async text => { await loadTemplates(); mineView(); toast(text); };
-  const copy = t => attempt(async () => { const s = await api("save", { template: { ...t, name: t.source === "mine" ? t.name.slice(0, 70) + " (cópia)" : t.name } }); await reload(`“${s.name}” está em myTemplates`); });
+  const copy = t => attempt(async () => { const s = await api("save", { template: { ...t, name: t.source === "mine" ? tr("{name} (cópia)", { name: t.name.slice(0, 70) }) : t.name } }); await reload(tr("“{name}” está em myTemplates", { name: s.name })); });
   const file = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: attempt(async () => {
     let data;
-    try { data = JSON.parse(await file.files[0].text()); } catch { throw new Error("Esse ficheiro não é um template."); }
+    try { data = JSON.parse(await file.files[0].text()); } catch { throw new Error(tr("Esse ficheiro não é um template.")); }
     const saved = await api("save", { template: data });
-    await reload(`“${saved.name}” importado`);
+    await reload(tr("“{name}” importado", { name: saved.name }));
   }) });
   const item = t => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), el("p", { className: "small soft" }, count(t.tree)),
     t.tags.length > 0 && el("div", { className: "tags" }, t.tags.map(x => el("span", {}, x)))),
-  el("div", { className: "row" }, button("Usar", () => { state.chosen = keyOf(t); location.hash = "novo"; }, "main"),
-    t.source === "mine" ? [button("Editar", () => edit(t, t.id)), button("Duplicar", copy(t), "plain"), button("Exportar", () => exportTemplate(t), "plain"),
-      button("Apagar", attempt(async () => {
-        if (!confirm(`Apagar “${t.name}”? Os projetos já criados não mudam.`)) return;
+  el("div", { className: "row" }, button(tr("Usar"), () => { state.chosen = keyOf(t); location.hash = "novo"; }, "main"),
+    t.source === "mine" ? [button(tr("Editar"), () => edit(t, t.id)), button(tr("Duplicar"), copy(t), "plain"), button(tr("Exportar"), () => exportTemplate(t), "plain"),
+      button(tr("Apagar"), attempt(async () => {
+        if (!confirm(tr("Apagar “{name}”? Os projetos já criados não mudam.", { name: t.name }))) return;
         await api("delete", { id: t.id });
         if (state.draftId === t.id) { state.draftId = null; state.dirty = true; }
-        await reload(`“${t.name}” apagado`);
-      }), "plain danger")] : button("Copiar para myTemplates", copy(t))));
+        await reload(tr("“{name}” apagado", { name: t.name }));
+      }), "plain danger")] : button(tr("Copiar para myTemplates"), copy(t))));
   const mine = state.templates.filter(t => t.source === "mine"), general = state.templates.filter(t => t.source === "general");
-  view.replaceChildren(...[el("div", { className: "head" }, el("h1", {}, "myTemplates"), el("div", { className: "row" }, button("Importar", () => file.click()), file, button("Criar template", () => edit(blank())))),
-    web && el("p", { className: "intro soft" }, "Ficam guardados neste browser. Exporta os que quiseres ter noutro computador ou partilhar."),
-    mine.length ? el("ul", { className: "list" }, mine.map(item)) : el("p", { className: "intro soft" }, "Ainda não tens templates. Cria um, ou copia um dos gerais aqui em baixo."),
-    el("div", { className: "head" }, el("h1", {}, "Gerais")), el("ul", { className: "list" }, general.map(item))].filter(Boolean));
+  view.replaceChildren(...[el("div", { className: "head" }, el("h1", {}, "myTemplates"), el("div", { className: "row" }, button(tr("Importar"), () => file.click()), file, button(tr("Criar template"), () => edit(blank())))),
+    web && el("p", { className: "intro soft" }, tr("Ficam guardados neste browser. Exporta os que quiseres ter noutro computador ou partilhar.")),
+    mine.length ? el("ul", { className: "list" }, mine.map(item)) : el("p", { className: "intro soft" }, tr("Ainda não tens templates. Cria um, ou copia um dos gerais aqui em baixo.")),
+    el("div", { className: "head" }, el("h1", {}, tr("Gerais"))), el("ul", { className: "list" }, general.map(item))].filter(Boolean));
 }
 
 // ---------- detetar ----------
@@ -313,22 +320,22 @@ function scanView() {
     if (!state.groups) return results.replaceChildren();
     const similar = state.groups.filter(g => g.projects.length > 1), alone = state.groups.filter(g => g.projects.length === 1);
     results.replaceChildren(...[
-      !state.groups.length && el("p", {}, "Não encontrei projetos nessa pasta. Escolhe a pasta que contém os teus projetos."),
-      state.groups.length > 0 && !similar.length && !state.single && el("p", { className: "intro" }, "Nenhum destes projetos tem uma estrutura parecida com a de outro."),
-      ...similar.map(g => el("section", { className: "group" }, el("div", {}, el("h2", {}, `${g.projects.length} projetos parecidos`), el("p", { className: "soft" }, `${g.similarity}% de semelhança média`),
-        el("ul", { className: "names" }, g.projects.map(p => el("li", {}, p))), button("Fazer template deste grupo", () => edit(g.template), "main")), openFolder("O que têm em comum", g.template.tree))),
-      alone.length > 0 && el("ul", { className: "list" }, alone.map(g => el("li", {}, el("div", {}, el("h2", {}, g.projects[0]), el("p", { className: "small soft" }, count(g.template.tree))), button("Fazer template deste projeto", () => edit(g.template)))))
+      !state.groups.length && el("p", {}, tr("Não encontrei projetos nessa pasta. Escolhe a pasta que contém os teus projetos.")),
+      state.groups.length > 0 && !similar.length && !state.single && el("p", { className: "intro" }, tr("Nenhum destes projetos tem uma estrutura parecida com a de outro.")),
+      ...similar.map(g => el("section", { className: "group" }, el("div", {}, el("h2", {}, tr("{n} projeto parecido|{n} projetos parecidos", { n: g.projects.length })), el("p", { className: "soft" }, tr("{p}% de semelhança média", { p: g.similarity })),
+        el("ul", { className: "names" }, g.projects.map(p => el("li", { translate: false }, p))), button(tr("Fazer template deste grupo"), () => edit(g.template), "main")), openFolder(tr("O que têm em comum"), g.template.tree))),
+      alone.length > 0 && el("ul", { className: "list" }, alone.map(g => el("li", {}, el("div", {}, el("h2", { translate: false }, g.projects[0]), el("p", { className: "small soft" }, count(g.template.tree))), button(tr("Fazer template deste projeto"), () => edit(g.template)))))
     ].filter(Boolean));
   };
   const run = async single => {
     error.textContent = "";
-    if (web && !Local.folderName) { error.textContent = "Escolhe primeiro uma pasta."; return; }
+    if (web && !Local.folderName) { error.textContent = tr("Escolhe primeiro uma pasta."); return; }
     try { state.groups = (await api("scan", { path: path.value, single })).groups; state.single = single; } catch (e) { state.groups = null; error.textContent = e.message; }
     draw();
   };
-  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, "Detetar projetos parecidos"), el("p", { className: "soft" }, "Indica a pasta onde guardas os projetos. A app junta os que têm a mesma organização e propõe um template. Só lê nomes de pastas e ficheiros, nunca o conteúdo." + (web ? " Os nomes não saem do teu computador." : ""))),
-    el("form", { className: "scan", onsubmit: e => { e.preventDefault(); run(false); } }, web ? (Local.canPick ? webFolder("Pasta", () => run(false)) : filesFolder(() => run(false))) : folderField("Pasta", path, p => { state.scanPath = p; }), error,
-      el("div", { className: "row" }, el("button", { className: "main" }, "Comparar projetos"), button("Usar esta pasta como modelo", () => run(true)))), results);
+  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Detetar projetos parecidos")), el("p", { className: "soft" }, tr("Indica a pasta onde guardas os projetos. A app junta os que têm a mesma organização e propõe um template. Só lê nomes de pastas e ficheiros, nunca o conteúdo.") + (web ? " " + tr("Os nomes não saem do teu computador.") : ""))),
+    el("form", { className: "scan", onsubmit: e => { e.preventDefault(); run(false); } }, web ? (Local.canPick ? webFolder(tr("Pasta"), () => run(false)) : filesFolder(() => run(false))) : folderField(tr("Pasta"), path, p => { state.scanPath = p; }), error,
+      el("div", { className: "row" }, el("button", { className: "main" }, tr("Comparar projetos")), button(tr("Usar esta pasta como modelo"), () => run(true)))), results);
   draw();
   // Se a pasta já está autorizada, compara logo, sem pedir nada.
   if (web && !state.groups) Local.allowed().then(yes => { if (yes && results.isConnected) run(false); }, () => {});
@@ -343,7 +350,7 @@ async function countVisit() {
     const { value } = await response.json();
     if (!response.ok || !Number.isInteger(value)) return;
     session.set();
-    $("#visits").textContent = `${value.toLocaleString("pt-PT")} ${value === 1 ? "visita" : "visitas"}`;
+    $("#visits").textContent = tr("{v} visita|{v} visitas", { n: value, v: value.toLocaleString(document.documentElement.lang) });
     $("#visits").hidden = false;
   } catch { /* sem contador */ }
 }

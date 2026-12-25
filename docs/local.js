@@ -2,21 +2,21 @@
 // Versão do site (GitHub Pages): faz no browser o que o servidor Python faz na versão local.
 // Pastas, projetos e templates não saem do computador da pessoa. As regras são as mesmas de easy_templates/*.py.
 const Local = (() => {
-  const fail = message => { throw new Error(message); };
+  const fail = (message, vars) => { throw new Error(tr(message, vars)); };
 
   // ---------- validação (tree.py) ----------
   const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
   function checkName(name) {
     if (typeof name !== "string" || !name.trim()) fail("Há uma pasta ou ficheiro sem nome.");
-    if (name !== name.trim() || name.endsWith(".")) fail(`“${name}” não pode começar ou acabar com espaço, nem acabar com ponto.`);
-    if (/[<>:"/\\|?*\x00-\x1f]/.test(name)) fail(`“${name}” tem caracteres não permitidos (< > : " / \\ | ? *).`);
-    if (RESERVED.test(name.split(".")[0])) fail(`“${name}” é um nome reservado no Windows.`);
+    if (name !== name.trim() || name.endsWith(".")) fail("“{name}” não pode começar ou acabar com espaço, nem acabar com ponto.", { name });
+    if (/[<>:"/\\|?*\x00-\x1f]/.test(name)) fail('“{name}” tem caracteres não permitidos (< > : " / \\ | ? *).', { name });
+    if (RESERVED.test(name.split(".")[0])) fail("“{name}” é um nome reservado no Windows.", { name });
     if (new TextEncoder().encode(name).length > 200) fail("Há um nome demasiado comprido.");
     return name;
   }
   function text(value, limit, what) {
     if (value == null) return "";
-    if (typeof value !== "string" || value.length > limit) fail(`${what}: texto inválido ou demasiado longo.`);
+    if (typeof value !== "string" || value.length > limit) fail("{what}: texto inválido ou demasiado longo.", { what });
     return value;
   }
   function cleanTree(nodes) {
@@ -25,12 +25,12 @@ const Local = (() => {
       if (!Array.isArray(items) || depth > 20) fail("A estrutura de pastas é inválida ou demasiado funda.");
       const seen = new Set();
       return items.map(item => {
-        if (++count > 2000) fail("O template passa os 2000 itens.");
+        if (++count > 2000) fail("O template passa os {max} itens.", { max: 2000 });
         if (!item || !["dir", "file"].includes(item.type)) fail("A estrutura de pastas é inválida.");
         const name = checkName(item.name), key = name.toLowerCase();
-        if (seen.has(key)) fail(`“${name}” está repetido na mesma pasta.`);
+        if (seen.has(key)) fail("“{name}” está repetido na mesma pasta.", { name });
         seen.add(key);
-        const node = { type: item.type, name, note: text(item.note, 500, "Nota") };
+        const node = { type: item.type, name, note: text(item.note, 500, tr("Nota")) };
         if (item.type === "dir") node.children = walk(item.children ?? [], depth + 1);
         else node.content = text(item.content, 200000, name);
         return node;
@@ -40,11 +40,11 @@ const Local = (() => {
   }
   function cleanTemplate(data) {
     if (!data || typeof data !== "object" || Array.isArray(data)) fail("Isto não é um template válido.");
-    const name = text(data.name, 80, "Nome").trim();
+    const name = text(data.name, 80, tr("Nome")).trim();
     if (!name) fail("Dá um nome ao template.");
     const tags = data.tags ?? [];
     if (!Array.isArray(tags) || !tags.every(t => typeof t === "string")) fail("As etiquetas são inválidas.");
-    return { name, description: text(data.description, 1000, "Descrição").trim(),
+    return { name, description: text(data.description, 1000, tr("Descrição")).trim(),
       tags: tags.map(t => t.trim().slice(0, 30)).filter(Boolean).slice(0, 8), tree: cleanTree(data.tree ?? []) };
   }
 
@@ -125,9 +125,9 @@ const Local = (() => {
     return folder;
   }
   function explain(error) {
-    if (error.name === "NotFoundError") return new Error("Essa pasta já não existe ou mudou de sítio. Escolhe-a outra vez.");
-    if (error.name === "NotAllowedError") return new Error("O browser não tem permissão para usar essa pasta. Escolhe-a outra vez.");
-    return error instanceof DOMException ? new Error("O browser não conseguiu usar a pasta: " + error.message) : error;
+    if (error.name === "NotFoundError") return new Error(tr("Essa pasta já não existe ou mudou de sítio. Escolhe-a outra vez."));
+    if (error.name === "NotAllowedError") return new Error(tr("O browser não tem permissão para usar essa pasta. Escolhe-a outra vez."));
+    return error instanceof DOMException ? new Error(tr("O browser não conseguiu usar a pasta: {what}", { what: error.message })) : error;
   }
 
   // ---------- criar projeto (builder.py) ----------
@@ -171,7 +171,7 @@ const Local = (() => {
       return { path: project + ".zip", zip: true };
     }
     const parent = await needFolder();
-    if (await exists(parent, project)) fail(`Já existe “${project}” nessa pasta. Escolhe outro nome.`);
+    if (await exists(parent, project)) fail("Já existe “{name}” nessa pasta. Escolhe outro nome.", { name: project });
     const target = await parent.getDirectoryHandle(project, { create: true });
     try { await write(tree, target, gitkeep); }
     catch (error) {
@@ -249,7 +249,7 @@ const Local = (() => {
     while (pending.length && dirs.size < 1500) {
       const [at, prefix, depth] = pending.shift();
       let entries;
-      try { entries = (await at.list()).sort(byName); } catch { if (at === root) throw new Error(`Não consigo ler “${root.name}”.`); continue; }
+      try { entries = (await at.list()).sort(byName); } catch { if (at === root) fail("Não consigo ler “{name}”.", { name: root.name }); continue; }
       for (const entry of entries) {
         if (entry.dir && wanted(entry.name)) {
           try { checkName(entry.name); } catch { continue; }
@@ -294,7 +294,7 @@ const Local = (() => {
   function suggest(projects) {
     const n = projects.length, need = n <= 2 ? n : Math.ceil(n / 2);
     const holders = (field, key) => projects.filter(p => p[field].has(key));
-    const note = (field, key) => n > 1 ? `Em ${holders(field, key).length} de ${n} projetos` : "";
+    const note = (field, key) => n > 1 ? tr("Em {k} de {n} projetos", { k: holders(field, key).length, n }) : "";
     const shared = field => [...new Set(projects.flatMap(p => [...p[field].keys()]))].filter(key => holders(field, key).length >= need).map(key => {
       const spellings = new Map();
       for (const p of holders(field, key)) spellings.set(p[field].get(key), (spellings.get(p[field].get(key)) || 0) + 1);
@@ -309,8 +309,8 @@ const Local = (() => {
     for (const [key, original] of shared("files").sort(([a], [b]) => compare(a, b)))
       root.push({ type: "file", name: original, note: note("files", key), content: key === "readme.md" ? "# {{nome}}\n\n{{descricao}}\n" : "" });
     const names = projects.map(p => p.name);
-    return { name: (n === 1 ? names[0] : "Template de " + names.slice(0, 2).join(", ") + (n > 2 ? " e outros" : "")).slice(0, 80),
-      description: `Baseado em ${names.join(", ")}.`.slice(0, 1000), tags: [], tree: root };
+    return { name: (n === 1 ? names[0] : tr(n > 2 ? "Template de {names} e outros" : "Template de {names}", { names: names.slice(0, 2).join(", ") })).slice(0, 80),
+      description: tr("Baseado em {names}.", { names: names.join(", ") }).slice(0, 1000), tags: [], tree: root };
   }
   async function scan({ single }) {
     const chosen = await needFolder(), root = canPick ? fromHandle(chosen) : chosen;

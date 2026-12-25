@@ -7,14 +7,16 @@ import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import lang
 from .builder import create_project
+from .lang import tr
+from .paths import GENERAL, MINE, ROOT, WEB
 from .scanner import scan
 from .store import Store
 from .tree import TemplateError
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WEB = os.path.join(ROOT, "docs")
-STATIC = {"/app.js": "text/javascript", "/local.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml",
+STATIC = {"/app.js": "text/javascript", "/local.js": "text/javascript",
+          "/lang.js": "text/javascript", "/i18n.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml",
           "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/manifest.webmanifest": "application/manifest+json"}
 MAX_BODY = 5_000_000
 
@@ -36,11 +38,11 @@ def browse(path):
     """Subpastas de uma pasta, para a janela de escolher o destino."""
     path = os.path.abspath(os.path.expanduser(path or "~"))
     if not os.path.isdir(path):
-        raise TemplateError("Essa pasta não existe.")
+        raise TemplateError(tr("Essa pasta não existe."))
     try:
         folders = [e.name for e in os.scandir(path) if not e.name.startswith(".") and is_folder(e)]
     except OSError:
-        raise TemplateError("Não tenho permissão para abrir essa pasta.") from None
+        raise TemplateError(tr("Não tenho permissão para abrir essa pasta.")) from None
     above = os.path.dirname(path)
     drives = [f"{c}:\\" for c in string.ascii_uppercase if os.path.exists(f"{c}:\\")] if os.name == "nt" else ["/"]
     return {"path": path, "parent": above if above != path else None, "sep": os.sep,
@@ -79,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if not self._local():
-            return self._json({"error": "Pedido recusado."}, 403)
+            return self._json({"error": tr("Pedido recusado.")}, 403)
         path = self.path.split("?")[0]
         if path == "/":
             with open(os.path.join(WEB, "index.html"), encoding="utf-8") as file:
@@ -87,30 +89,31 @@ class Handler(BaseHTTPRequestHandler):
         if path in STATIC:
             with open(os.path.join(WEB, path[1:]), "rb") as file:
                 return self._send(200, file.read(), STATIC[path])
-        self._json({"error": "Não encontrado."}, 404)
+        self._json({"error": tr("Não encontrado.")}, 404)
 
     def do_POST(self):
+        lang.use(self.headers.get("X-Lang", "pt"))
         if not self._local() or not secrets.compare_digest(
                 self.headers.get("X-Token", "").encode(), self.server.token.encode()):
-            return self._json({"error": "A app foi reiniciada. Atualiza a página."}, 403)
+            return self._json({"error": tr("A app foi reiniciada. Atualiza a página.")}, 403)
         action = getattr(self, "api_" + self.path.removeprefix("/api/"), None)
         if not action or not self.path.startswith("/api/"):
-            return self._json({"error": "Não encontrado."}, 404)
+            return self._json({"error": tr("Não encontrado.")}, 404)
         try:
             size = int(self.headers.get("Content-Length", 0))
             if not 0 <= size <= MAX_BODY:
                 self.close_connection = True
-                raise TemplateError("O pedido é demasiado grande.")
+                raise TemplateError(tr("O pedido é demasiado grande."))
             data = json.loads(self.rfile.read(size) or b"{}")
             if not isinstance(data, dict):
-                raise TemplateError("Pedido inválido.")
+                raise TemplateError(tr("Pedido inválido."))
             self._json(action(data))
         except TemplateError as error:
             self._json({"error": str(error)}, 400)
         except (ValueError, TypeError, AttributeError, KeyError):
-            self._json({"error": "Pedido inválido."}, 400)
+            self._json({"error": tr("Pedido inválido.")}, 400)
         except OSError as error:
-            self._json({"error": f"Erro de disco: {error.strerror or error}"}, 500)
+            self._json({"error": tr("Erro de disco: {what}", what=error.strerror or error)}, 500)
 
     def api_templates(self, data):
         found, warnings = self.server.store.list()
@@ -128,7 +131,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_pick(self, data):
         if not self.server.pick_folder:
-            raise TemplateError("Só disponível na aplicação.")
+            raise TemplateError(tr("Só disponível na aplicação."))
         return {"path": self.server.pick_folder(str(data.get("path") or ""))}
 
     def api_scan(self, data):
@@ -143,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_open(self, data):
         if data["path"] not in self.server.created:
-            raise TemplateError("Só abro pastas criadas nesta sessão.")
+            raise TemplateError(tr("Só abro pastas criadas nesta sessão."))
         open_folder(data["path"])
         return {}
 
@@ -151,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
 def make_server(port=8765, mine_dir=None):
     server = Server(("127.0.0.1", port), Handler)
     server.token = secrets.token_urlsafe(24)
-    server.store = Store(os.path.join(ROOT, "templates"), mine_dir or os.path.join(ROOT, "myTemplates"))
+    server.store = Store(GENERAL, mine_dir or MINE)
     server.created = set()
     server.pick_folder = None  # a aplicação de Windows põe aqui a janela de pastas do sistema
     return server

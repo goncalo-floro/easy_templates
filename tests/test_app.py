@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -147,11 +148,34 @@ class ServerTest(Base):
         self.assertTrue(self.post("templates", {})[1]["native"])
         self.assertEqual(self.post("pick", {"path": "/a"}), (200, {"path": "/a/escolhida"}))
 
+    def test_errors_in_the_language_of_the_person(self):
+        self.assertEqual(self.post("browse", {"path": "/nao-existe"})[1]["error"], "Essa pasta não existe.")
+        self.assertEqual(self.post("browse", {"path": "/nao-existe"}, **{"X-Lang": "de"})[1]["error"], "Diesen Ordner gibt es nicht.")
+        self.assertEqual(self.post("browse", {"path": "/nao-existe"}, **{"X-Lang": "it"})[1]["error"], "That folder doesn't exist.")
+
     def test_refuses_other_sites_and_bad_input(self):
         self.assertEqual(self.post("templates", {}, **{"X-Token": "x"})[0], 403)
         self.assertEqual(self.post("templates", {}, Host="mau.example")[0], 403)
         self.assertEqual(self.post("create", {})[0], 400)
         self.assertEqual(self.post("open", {"path": "/"})[0], 400)
+
+
+class LanguageTest(unittest.TestCase):
+    def test_every_text_is_translated(self):
+        with open(os.path.join(ROOT, "docs", "lang.js"), encoding="utf-8") as f:
+            source = f.read()
+        texts = json.loads(source[source.index("{"):source.rindex("}") + 1])
+        used = set()
+        for folder_name, names in (("docs", ["app.js", "local.js"]), ("easy_templates", os.listdir(os.path.join(ROOT, "easy_templates")))):
+            for name in names:
+                if name.endswith((".js", ".py")):
+                    with open(os.path.join(ROOT, folder_name, name), encoding="utf-8") as f:
+                        used.update(re.findall(r'\b(?:tr|fail)\("([^"\\\n]+)"', f.read()))
+        with open(os.path.join(ROOT, "docs", "templates.json"), encoding="utf-8") as f:
+            used.update(t["description"] for t in json.load(f))
+        self.assertGreater(len(used), 100)
+        self.assertEqual([t for t in used if t not in texts], [])
+        self.assertTrue(all(len(t) == 4 and all(t) for t in texts.values()))
 
 
 class StartTest(unittest.TestCase):

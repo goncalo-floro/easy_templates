@@ -236,6 +236,46 @@ def check_counter(page, url):
     assert [u.split("/")[3] for u in asked] == ["hit", "get"], asked
 
 
+# Textos que ficaram em português por traduzir, sem os que são iguais noutra língua.
+UNTRANSLATED = """() => {
+  const same = new Set(Object.values(TEXTS).flat()), out = [], walker = document.createTreeWalker(document.body, 4);
+  for (let n; (n = walker.nextNode());) { const k = n.data.trim(); if (Object.hasOwn(TEXTS, k) && I18N.tr(k) !== k && !same.has(k)) out.push(k); }
+  return out;
+}"""
+FAKE_TRANSLATOR = """self.Translator = { availability: async () => "available", create: async () => ({ translate: async text => "IT " + text }) };"""
+
+
+def check_languages(browser, url):
+    for locale, title in (("en-US", "New project"), ("es-ES", "Nuevo proyecto"), ("fr-FR", "Nouveau projet"), ("de-DE", "Neues Projekt")):
+        page = browser.new_context(locale=locale).new_page()
+        for width, height in ((320, 568), (390, 844), (1366, 768)):
+            page.set_viewport_size({"width": width, "height": height})
+            for name in PAGES:
+                page.goto(url + "#" + name)
+                page.reload()
+                expect(page.locator("nav a").first).to_have_text(title)
+                expect(page.locator("main > *").first).to_be_visible()
+                assert page.evaluate(UNTRANSLATED) == [], (locale, name, page.evaluate(UNTRANSLATED))
+                extra = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+                assert extra <= 0, f"{name} sai {extra}px do ecrã em {locale}, {width}x{height}"
+        page.context.close()
+    # Escolher a língua à mão, e uma que a app não tem
+    page = browser.new_context(locale="pt-PT").new_page()
+    page.goto(url)
+    page.locator("select[data-lang]").select_option("en")
+    expect(page.locator("nav a").first).to_have_text("New project")
+    page.context.close()
+    page = browser.new_context(locale="it-IT").new_page()
+    page.goto(url)
+    expect(page.locator("nav a").first).to_have_text("New project")
+    page.add_init_script(FAKE_TRANSLATOR)
+    page.reload()
+    expect(page.locator("nav a").first).to_have_text("IT New project")
+    page.locator("nav a", has_text="Create").or_(page.locator("nav a", has_text="Template Creator")).first.click()
+    expect(page.locator("h1").first).to_have_text("IT Create a template")
+    page.context.close()
+
+
 def run_site(playwright, name):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SiteHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -245,7 +285,7 @@ def run_site(playwright, name):
         # O acesso a pastas só existe no Chromium; os outros usam sempre o .zip.
         for folders in ([True, False] if name == "chromium" else [False]):
             with tempfile.TemporaryDirectory() as home:
-                page = browser.new_context(viewport={"width": 1366, "height": 768}).new_page()
+                page = browser.new_context(viewport={"width": 1366, "height": 768}, locale="pt-PT").new_page()
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -264,6 +304,7 @@ def run_site(playwright, name):
                     page.set_viewport_size({"width": 1366, "height": 768})
                     page.screenshot(path=os.environ["SHOT"])
                 assert not errors, errors
+        check_languages(browser, url)
         print(f"OK site em {name} {browser.version}, {sys.platform}", flush=True)
     finally:
         browser.close()
@@ -279,7 +320,7 @@ def run(playwright, name):
         server = make_server(0, mine)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = getattr(playwright, name).launch()
-        page = browser.new_page(viewport={"width": 1366, "height": 768})
+        page = browser.new_page(viewport={"width": 1366, "height": 768}, locale="pt-PT")
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("dialog", lambda dialog: dialog.accept())

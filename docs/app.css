@@ -21,6 +21,8 @@ main:focus { outline: none; }
 
 header { background: var(--cabinet); color: #fff; display: flex; align-items: flex-end; gap: 2.5rem; padding: .8rem 2rem 0; flex-wrap: wrap; }
 .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.15rem; padding-bottom: .7rem; }
+.translating body { visibility: hidden; }
+header select { order: 1; margin: 0 0 .6rem auto; font: inherit; font-size: .875rem; color: var(--cabinet-dim); background: var(--cabinet); border: 1px solid; border-radius: 6px; padding: .25rem .4rem; min-height: 32px; }
 nav { display: flex; gap: .25rem; overflow-x: auto; }
 nav a { color: var(--cabinet-dim); text-decoration: none; padding: .55rem 1.1rem .65rem; border-radius: 9px 9px 0 0; white-space: nowrap; }
 nav a:hover { color: #fff; } nav a:focus-visible { outline-offset: -3px; }
@@ -122,7 +124,7 @@ dialog .folders button:hover { background: var(--pick); }
 @media (max-width: 1040px) { .creator { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .new { grid-template-columns: 230px minmax(0, 1fr); } .new .open { grid-column: 1 / -1; position: static; } }
 @media (max-width: 720px) {
   header { padding: .8rem 1rem 0; gap: .2rem; } main { padding: 1.5rem 1rem 3rem; } nav a { padding-inline: .7rem; }
-  nav { width: 100%; }
+  header select { order: 0; } nav { width: 100%; }
   .new, .creator, .group { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .list > li { grid-template-columns: minmax(0, 1fr); }
   .item { grid-template-columns: auto minmax(0, 1fr); } .item .note, .item .acts { grid-column: 2; justify-content: start; flex-wrap: wrap; }
 }
