@@ -442,6 +442,9 @@ def run_site(playwright, name):
         server.server_close()
 
 
+tools.available = lambda: []  # a lista verdadeira muda, e os testes não podem depender dela
+
+
 def run(playwright, name):
     with tempfile.TemporaryDirectory() as home:
         home = os.path.realpath(home)
