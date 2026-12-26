@@ -384,17 +384,20 @@ async function toolsView() {
       if (confirm(tr("“{repo}” não está na lista de ferramentas aprovadas. Os projetos que ela cria têm código de quem a fez. Confias nessa pessoa?", { repo: r.ask }))) await install(id, true);
     } catch (e) { error.textContent = e.message; }
   };
-  const row = (t, ...buttons) => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
+  const row = (t, ...buttons) => el("li", { "data-tool": t.id }, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
   const drawOthers = () => {
-    const left = (state.approved || []).filter(t => !tools.some(x => x.id === t.id));
-    others.replaceChildren(...left.length ? [el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list" }, left.map(t => row(t, button(tr("Instalar"), () => install(t.id)))))] : []);
+    // No site não há nada para instalar: as aprovadas estão sempre lá, na versão que foi aprovada.
+    const left = (state.approved || []).filter(t => web || !tools.some(x => x.id === t.id));
+    if (web && left.length) for (const item of view.querySelectorAll("[data-tool]")) if (left.some(t => t.id === item.dataset.tool)) item.remove();
+    if (web && left.length) $("#no-tools")?.remove();
+    others.replaceChildren(...left.length ? [!web && el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list" }, left.map(t => row(t, web ? button(tr("Abrir"), attempt(async () => openTool(await api("tool_install", { what: t.id }))), "main") : button(tr("Instalar"), () => install(t.id)))))].filter(Boolean) : []);
   };
   view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Ferramentas")), el("p", { className: "soft" }, tr("Cada ferramenta tem a sua interface e cria um tipo de projeto já pronto a usar."))),
     tools.length ? el("ul", { className: "list" }, tools.map(t => row(t, button(tr("Abrir"), () => openTool(t), "main"), button(tr("Remover"), attempt(async () => {
       if (!confirm(tr("Remover “{name}”? Os projetos já criados não mudam.", { name: t.name }))) return;
       await api("tool_remove", { id: t.id });
       await again(tr("“{name}” removida", { name: t.name }));
-    }), "plain danger")))) : el("p", { className: "intro soft" }, tr("Ainda não tens ferramentas instaladas.")),
+    }), "plain danger")))) : el("p", { className: "intro soft", id: "no-tools" }, tr("Ainda não tens ferramentas instaladas.")),
     others, el("form", { className: "scan", onsubmit: e => { e.preventDefault(); install(what.value); } }, el("label", { className: "field" }, tr("Instalar do GitHub"), what), error, el("div", { className: "row" }, el("button", {}, tr("Instalar")))),
     el("p", { className: "soft" }, tr("Queres fazer uma ferramenta?"), " ", link(tr("Começa pelo modelo"), "easytp-tool-template"), " ", tr("e depois"), " ", link(tr("pede para entrar na lista"), "easy-templates-tools/issues/new?template=ferramenta.yml"), "."));
   drawOthers();

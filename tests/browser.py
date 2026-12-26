@@ -288,9 +288,11 @@ def fake_github(context, folder):
         kind = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json"}.get(os.path.splitext(path)[1], "text/plain")
         with open(files[path], "rb") as file:
             route.fulfill(body=file.read(), headers={**allow, "Content-Type": kind})
-    context.route("https://raw.githubusercontent.com/**", lambda route: route.fulfill(json={}, headers=allow))
+    approved = {}
+    context.route("https://raw.githubusercontent.com/**", lambda route: route.fulfill(json=approved, headers=allow))
     context.route("https://api.github.com/**", api)
     context.route("https://cdn.jsdelivr.net/**", cdn)
+    return approved
 
 
 def use_site_tools(page, url, home, folder, folders):
@@ -455,7 +457,7 @@ def run_site(playwright, name):
                 context = browser.new_context(viewport={"width": 1366, "height": 768}, locale="pt-PT")
                 os.mkdir(os.path.join(home, "py"))
                 folder = tools.starter(home, "Exemplo")["path"]
-                fake_github(context, folder)
+                approved = fake_github(context, folder)
                 page = context.new_page()
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -469,6 +471,14 @@ def run_site(playwright, name):
                     use_site_without_folders(page, url, expected, home)
                 use_site_templates(page, url)
                 use_site_tools(page, url, home, folder, folders)
+                # Uma aprovada aparece logo no site, só para abrir
+                approved["exemplo"] = {"repo": "alguem/jogo", "ref": COMMIT, "name": "Exemplo", "description": "Aprovada"}
+                for _ in range(2):  # antes e depois de já ter sido aberta
+                    page.reload()
+                    expect(page.locator("[data-tool]")).to_have_count(1)
+                    expect(page.locator("#no-tools")).to_have_count(0)
+                    page.get_by_role("button", name="Abrir", exact=True).click()
+                    expect(page.frame_locator("iframe.tool").locator("#message")).to_have_value("Olá!")
                 errors[:] = [e for e in errors if not re.search("Content.Security.Policy|Refused to|CORS|cross-origin|access control|Failed to load resource|status of 501", e, re.I)]  # as tentativas de sair da caixa
                 check_sizes(page, url, picker=False)
                 expect(page.locator("#visits")).to_be_hidden()  # fora do site publicado não conta

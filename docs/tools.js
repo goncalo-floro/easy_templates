@@ -84,6 +84,8 @@ const SiteTools = (() => {
     if (ID.test(what)) {
       wanted = (await approved()).tools.find(t => t.id === what) ?? fail("Não há nenhuma ferramenta aprovada chamada “{name}”.", { name: what });
       ({ repo, ref } = wanted);
+      const old = installed()[what];
+      if (old?.repo === repo && old.ref === ref) return read(old);
     } else if (!REPO.test(what)) fail("Escreve o nome de uma ferramenta, ou utilizador/repositório.");
     else if (trust !== true) return { ask: what };
     const api = `https://api.github.com/repos/${repo}/`;
