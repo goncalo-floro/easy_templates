@@ -1,0 +1,212 @@
+import base64
+import contextlib
+import io
+import json
+import os
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+import zipfile
+from unittest import mock
+
+from easy_templates import cli, tools
+from easy_templates.server import make_server
+from easy_templates.tree import TemplateError
+
+PNG = b"\x89PNG\r\n\x1a\n\0\0"
+
+
+def put(root, files):
+    for path, data in files.items():
+        target = os.path.join(root, *path.split("/"))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "wb") as file:
+            file.write(data if isinstance(data, bytes) else data.encode())
+
+
+def read(*path):
+    with open(os.path.join(*path), "rb") as file:
+        return file.read()
+
+
+def manifest(**changes):
+    return json.dumps({"easytp": 1, "id": "jogo", "name": {"pt": "Jogo", "en": "Game"}, "version": "1", "engines": {"godot": "Godot", "web": "Web"},
+                       "options": {"vidas": {"type": "number", "name": "Vidas", "min": 1, "max": 9, "default": 3}, "voar": {"name": "Voar"},
+                                   "cor": {"type": "choice", "name": "Cor", "choices": {"azul": "Azul", "verde": "Verde"}}}, **changes})
+
+
+FILES = {"tool.json": manifest(), "ui/index.html": "<p>olá</p>", "engines/godot/src/jogo.gd": 'var nome = "{{nome}}" # {{vidas}} {{cor}} {{voar}} {{outra}}',
+         "engines/godot/src/boneco.png": PNG, "engines/web/src/index.html": "{{nome}}", "assets/sprites/a.png": PNG, "extras/voar/src/asas.gd": "asas"}
+
+
+def package(files, top="repo-abc/"):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        for path, data in files.items():
+            archive.writestr(top + path, data)
+    return out.getvalue()
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = os.path.realpath(temp.name)
+        self.source, self.root = os.path.join(self.dir, "fonte"), os.path.join(self.dir, "tools")
+        put(self.source, FILES)
+        self.tools = tools.Tools(self.root, cli.COMMANDS)
+
+    def install(self):
+        return self.tools.install({"kind": "folder", "path": self.source})
+
+    def create(self, name="Meu", **options):
+        return tools.create(self.tools.folder("jogo"), self.tools.get("jogo"), self.dir, name, **options)["path"]
+
+
+class ProjectTest(Base):
+    def test_code_and_assets_go_to_their_folders(self):
+        self.install()
+        path = self.create('Olá', options={"voar": True, "vidas": 5})
+        self.assertEqual(sorted(os.listdir(path)), [".easytp.json", "assets", "src"])
+        self.assertEqual(sorted(os.listdir(os.path.join(path, "src"))), ["asas.gd", "boneco.png", "jogo.gd"])
+        self.assertEqual(read(path, "src", "jogo.gd").decode(), 'var nome = "Olá" # 5 azul true {{outra}}')
+        self.assertEqual((read(path, "src", "boneco.png"), read(path, "assets", "sprites", "a.png")), (PNG, PNG))
+        self.assertEqual(json.loads(read(path, ".easytp.json"))["options"], {"vidas": 5, "voar": True, "cor": "azul"})
+        with self.assertRaises(TemplateError):
+            self.create("Olá")
+        self.assertFalse(os.path.exists(os.path.join(self.create("Outro", engine="web"), "src", "asas.gd")))
+
+    def test_files_from_the_interface(self):
+        self.install()
+        path = self.create(files={"src/jogo.gd": "{{nome}}", "assets/sprites/b.png": {"base64": base64.b64encode(PNG).decode()}})
+        self.assertEqual((read(path, "src", "jogo.gd"), read(path, "assets", "sprites", "b.png")), (b"{{nome}}", PNG))
+        for i, bad in enumerate([{"main.py": ""}, {"src/../../fora": ""}, {"src/.git/config": ""}, {"assets/a": {"base64": "*"}}, {"assets/a": 3}, {"src/con.txt": ""},
+                                 {"src//a": ""}, {"src/x": "", "src/x/y": ""}, {"/src/a": ""}, {"src/a\\b": ""}]):
+            with self.assertRaises(TemplateError, msg=bad):
+                self.create(f"mau{i}", files=bad)
+            self.assertFalse(os.path.exists(os.path.join(self.dir, f"mau{i}")))
+
+    def test_bad_options(self):
+        self.install()
+        for bad in ({"vidas": 0}, {"vidas": True}, {"vidas": "3"}, {"cor": "rosa"}, {"voar": 1}, {"x": 1}):
+            with self.assertRaises(TemplateError, msg=bad):
+                self.create(options=bad)
+        with self.assertRaises(TemplateError):
+            self.create(engine="unity")
+
+    def test_two_parts_never_fight_for_a_file(self):
+        put(self.source, {"extras/voar/src/JOGO.gd": "x"})
+        self.install()
+        self.create("sem")
+        with self.assertRaisesRegex(TemplateError, "mesmo sítio"):
+            self.create("com", options={"voar": True})
+
+
+class InstallTest(Base):
+    def test_a_linked_folder_shows_changes_and_is_never_deleted(self):
+        self.assertTrue(self.install()["linked"])
+        put(self.source, {"tool.json": manifest(version="2")})
+        self.assertEqual(self.tools.list()[0][0]["version"], "2")
+        self.tools.remove("jogo")
+        self.assertEqual((self.tools.list(), os.path.exists(os.path.join(self.source, "tool.json"))), (([], []), True))
+
+    def test_from_github(self):
+        source = {"kind": "repo", "repo": "ana/jogo", "ref": "HEAD"}
+        with mock.patch.object(tools, "download", return_value=package(FILES)) as download:
+            self.assertEqual(self.tools.install(source)["source"], "ana/jogo")
+        download.assert_called_once_with("https://codeload.github.com/ana/jogo/zip/HEAD")
+        # Uma atualização estragada deixa ficar a que lá estava
+        for bad in (b"nada", package({"tool.json": "{"}), package({**FILES, "../../fora.txt": "x"}), package({**FILES, "tool.json": manifest(id="list")}), package({**FILES, "tool.json": manifest(easytp=2)})):
+            with mock.patch.object(tools, "download", return_value=bad), self.assertRaises(TemplateError):
+                self.tools.install(source)
+            self.assertEqual((os.listdir(self.root), self.tools.has("jogo")), (["jogo"], True))
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "fora.txt")))
+        self.create()
+        self.tools.remove("jogo")
+        self.assertEqual(os.listdir(self.root), [])
+
+    def test_approved_list_is_tied_to_a_version(self):
+        ref = "a" * 40
+        with mock.patch.object(tools, "download", return_value=json.dumps({"jogo": {"repo": "ana/jogo", "ref": ref}, "solto": {"repo": "ana/x", "ref": "main"}}).encode()):
+            self.assertEqual(self.tools.resolve("jogo")["ref"], ref)
+            with self.assertRaises(TemplateError):
+                self.tools.resolve("solto")
+        with mock.patch.object(tools, "download", side_effect=tools.NotFound("x")):
+            self.assertEqual(tools.available(), [])
+
+    def test_where_it_comes_from(self):
+        for text in ("ana/jogo", "https://github.com/ana/jogo", "https://github.com/ana/jogo.git"):
+            self.assertEqual(self.tools.resolve(text)["repo"], "ana/jogo")
+        self.assertEqual(self.tools.resolve(self.source), {"kind": "folder", "path": self.source})
+        for text in ("", None, "a b", "ana/..", "https://mau.example/ana/jogo"):
+            with self.assertRaises(TemplateError, msg=text):
+                self.tools.resolve(text)
+
+    def test_bad_manifests(self):
+        for change in ({"id": "Jogo"}, {"id": "../x"}, {"name": ""}, {"engines": {}}, {"engines": {"unity": "Unity"}}, {"options": {"git": {"name": "x"}}},
+                       {"options": {"a": {"name": "x", "type": "date"}}}, {"options": {"a": {"name": "x", "default": 3}}}, {"options": []}, {"version": None}):
+            put(self.source, {"tool.json": manifest(**change)})
+            with self.assertRaises(TemplateError, msg=change):
+                self.install()
+
+
+class ToolCommandTest(Base):
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(cli, "TOOLS", self.root), mock.patch.object(cli, "available", lambda: []), mock.patch.dict(os.environ, {"EASY_TEMPLATES_LANG": "pt"}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), mock.patch.object(cli, "interactive", lambda: False):
+            return cli.main(list(args)), out.getvalue(), err.getvalue()
+
+    def test_new_tool_works_straight_away(self):
+        code, out, err = self.run_cli("new-tool", 'O meu "RPG"', "--in", self.dir)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("easytp o-meu-rpg", out)
+        self.assertIn('O meu "RPG"', self.run_cli("tools")[1])
+        self.assertIn("--message TEXTO", self.run_cli("o-meu-rpg", "help")[1])
+        self.assertEqual(self.run_cli("o-meu-rpg", "new", "P", "--in", self.dir, "--notes", "--message", "Oi")[0], 0)
+        self.assertIn(b'"Oi"', read(self.dir, "P", "src", "main.gd"))
+        self.assertEqual(sorted(os.listdir(os.path.join(self.dir, "P"))), [".easytp.json", ".gitignore", "README.md", "assets", "project.godot", "src"])
+
+    def test_commands(self):
+        self.assertEqual(self.run_cli("install", self.source)[0], 0)
+        self.assertIn("jogo.gd", self.run_cli("jogo", "new", "X", "--dry-run")[1])
+        self.assertEqual(self.run_cli("jogo", "new", "X", "--in", self.dir, "--vidas", "4", "--voar", "--cor", "verde", "--engine", "godot")[0], 0)
+        self.assertIn(b"4 verde true", read(self.dir, "X", "src", "jogo.gd"))
+        for bad, code in ((("jogo", "new"), 2), (("jogo", "new", "Y", "--vidas", "muitas"), 2), (("jogo", "voar"), 1), (("jgo",), 1), (("install", "ana/jogo"), 1), (("uninstall", "jogo"), 1)):
+            self.assertEqual(self.run_cli(*bad)[0], code, bad)
+        self.assertEqual(self.run_cli("uninstall", "jogo", "--yes")[0], 0)
+        self.assertEqual(self.run_cli("jogo")[0], 1)
+
+
+class ToolServerTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.install()
+        self.server = make_server(0, os.path.join(self.dir, "mine"), self.root)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def get(self, path):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.server.server_port}{path}") as answer:
+                return answer.status, answer.headers
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, error.headers
+
+    def test_the_interface_is_isolated(self):
+        status, headers = self.get("/tools/jogo/ui/index.html")
+        self.assertEqual(status, 200)
+        self.assertTrue(headers["Content-Security-Policy"].startswith("sandbox allow-scripts"))
+        self.assertNotIn("allow-same-origin", headers["Content-Security-Policy"])
+        self.assertEqual(self.get("/tools/jogo/assets/sprites/a.png")[1]["Content-Type"].split(";")[0], "image/png")
+        put(self.dir, {"segredo.txt": "x"})
+        for path in ("/tools/jogo/tool.json", "/tools/jogo/ui/../tool.json", "/tools/jogo/ui/%2e%2e/tool.json", "/tools/jogo/ui/..%2f..%2f..%2fsegredo.txt", "/tools/nada/ui/index.html",
+                     "/tools/..%2f/ui/index.html", "/tools/jogo/ui", "/tools/", "/tools/jogo/engines/godot/src/jogo.gd"):
+            self.assertEqual(self.get(path)[0], 404, path)
+        if hasattr(os, "symlink") and os.name != "nt":
+            os.symlink(os.path.join(self.dir, "segredo.txt"), os.path.join(self.source, "ui", "atalho.txt"))
+            self.assertEqual(self.get("/tools/jogo/ui/atalho.txt")[0], 404)

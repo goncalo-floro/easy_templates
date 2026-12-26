@@ -4,7 +4,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const view = $("#view"), picker = $("#picker");
 const token = $("meta[name=token]").content;
 const web = token.startsWith("%"); // site no GitHub Pages, sem servidor Python
-const state = { templates: [], draft: null, draftId: null, dirty: false, chosen: null, form: {}, scanPath: "", groups: null };
+const state = { templates: [], draft: null, draftId: null, dirty: false, chosen: null, form: {}, scanPath: "", groups: null, tool: null, approved: null };
 
 // ---------- base ----------
 function el(tag, props = {}, ...children) {
@@ -341,6 +341,98 @@ function scanView() {
   if (web && !state.groups) Local.allowed().then(yes => { if (yes && results.isConnected) run(false); }, () => {});
 }
 
+// ---------- ferramentas (só na versão instalada) ----------
+let stopTool = null; // deixa de ouvir a interface anterior
+async function toolsView() {
+  if (web) return void (location.hash = "novo");
+  const mine = view.dataset.turn = String(Math.random());
+  const { tools, warnings } = await api("tools");
+  if (view.dataset.turn !== mine || location.hash !== "#ferramentas") return;
+  if (warnings.length) toast(tr("Não consegui abrir: {what}", { what: warnings.join("; ") }));
+  const error = el("p", { className: "error", role: "alert" }), others = el("div");
+  const what = el("input", { type: "text", placeholder: "goncalo-floro/easytp-platformer", autocomplete: "off", spellcheck: false });
+  const again = async text => { await toolsView(); toast(text); };
+  const install = async (id, trust) => {
+    error.textContent = "";
+    try {
+      const r = await api("tool_install", { what: id, trust });
+      if (!r.ask) return await again(tr("“{name}” instalada", { name: r.name }));
+      if (confirm(tr("“{repo}” não está na lista de ferramentas aprovadas. Os projetos que ela cria têm código de quem a fez. Confias nessa pessoa?", { repo: r.ask }))) await install(id, true);
+    } catch (e) { error.textContent = e.message; }
+  };
+  const row = (t, ...buttons) => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
+  const drawOthers = () => {
+    const left = (state.approved || []).filter(t => !tools.some(x => x.id === t.id));
+    others.replaceChildren(...left.length ? [el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list" }, left.map(t => row(t, button(tr("Instalar"), () => install(t.id)))))] : []);
+  };
+  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Ferramentas")), el("p", { className: "soft" }, tr("Cada ferramenta tem a sua interface e cria um tipo de projeto já pronto a usar."))),
+    tools.length ? el("ul", { className: "list" }, tools.map(t => row(t, button(tr("Abrir"), () => openTool(t), "main"), button(tr("Remover"), attempt(async () => {
+      if (!confirm(tr("Remover “{name}”? Os projetos já criados não mudam.", { name: t.name }))) return;
+      await api("tool_remove", { id: t.id });
+      await again(tr("“{name}” removida", { name: t.name }));
+    }), "plain danger")))) : el("p", { className: "intro soft" }, tr("Ainda não tens ferramentas instaladas.")),
+    others, el("form", { className: "scan", onsubmit: e => { e.preventDefault(); install(what.value); } }, el("label", { className: "field" }, tr("Instalar do GitHub"), what), error, el("div", { className: "row" }, el("button", {}, tr("Instalar")))));
+  drawOthers();
+  if (!state.approved) api("tools_approved").then(r => { state.approved = r.tools; drawOthers(); }, () => {}); // sem internet, ou sem lista: não aparece
+}
+
+function openTool(tool) {
+  stopTool?.();
+  scrollTo(0, 0);
+  const error = el("p", { className: "error", role: "alert" }), done = el("div");
+  const name = el("input", { type: "text", placeholder: tr("O meu projeto"), maxLength: 120, autocomplete: "off", required: true });
+  const parent = el("input", { type: "text", value: remember.get("parent"), placeholder: tr("Pasta onde guardas os projetos"), autocomplete: "off", spellcheck: false });
+  const git = el("input", { type: "checkbox" }), submit = el("button", { className: "main" }, tr("Criar projeto"));
+  const back = button(tr("Voltar às ferramentas"), () => { stopTool?.(); toolsView(); }, "plain");
+  const head = el("div", { className: "head" }, el("h1", {}, tool.name), back);
+  let request = { options: {} };
+
+  const engine = el("select", {}, Object.entries(tool.engines).map(([id, label]) => new Option(label, id)));
+  const fields = tool.ui ? [] : tool.options.map(o => {
+    const input = o.type === "choice" ? el("select", {}, Object.entries(o.choices).map(([id, label]) => new Option(label, id)))
+      : el("input", o.type === "bool" ? { type: "checkbox", checked: o.default } : o.type === "number" ? { type: "number", step: "any", ...("min" in o && { min: o.min }), ...("max" in o && { max: o.max }) } : { type: "text", maxLength: 1000 });
+    if (o.type !== "bool") input.value = o.default;
+    const read = () => { request.options[o.id] = o.type === "bool" ? input.checked : o.type === "number" ? input.valueAsNumber : input.value; };
+    read();
+    input.addEventListener("input", read);
+    return el("label", { className: o.type === "bool" ? "check" : "field" }, ...(o.type === "bool" ? [input, el("span", {}, o.name)] : [o.name, input]));
+  });
+  const form = el("form", { className: "scan", hidden: tool.ui, onsubmit: async event => {
+    event.preventDefault();
+    error.textContent = ""; done.replaceChildren(); submit.disabled = true;
+    try {
+      const r = await api("tool_create", { ...request, ...(!tool.ui && { engine: engine.value }), id: tool.id, name: name.value, parent: parent.value, git: git.checked });
+      remember.set("parent", parent.value.trim());
+      done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, tr("Projeto criado")), el("span", {}, r.path), r.warning && el("span", {}, r.warning),
+        el("div", {}, button(tr("Abrir pasta"), attempt(() => api("open", { path: r.path }))))));
+      done.scrollIntoView({ block: "nearest" });
+    } catch (e) { error.textContent = e.message; }
+    submit.disabled = false;
+  } }, !tool.ui && Object.keys(tool.engines).length > 1 && el("label", { className: "field" }, tr("Motor"), engine), fields,
+  el("label", { className: "field" }, tr("Nome do projeto"), name), folderField(tr("Criar em"), parent, () => {}),
+  el("label", { className: "check" }, git, tr("Iniciar repositório Git")), error,
+  el("div", { className: "row" }, submit, tool.ui && button(tr("Voltar atrás"), () => { form.hidden = true; frame.hidden = false; }, "plain")), done);
+
+  // Isolada: sem allow-same-origin, a interface não vê esta página nem consegue fazer pedidos à app.
+  const frame = tool.ui && el("iframe", { className: "tool", title: tool.name, sandbox: "allow-scripts allow-forms allow-pointer-lock", src: `/tools/${tool.id}/ui/index.html` });
+  if (frame) {
+    const listen = event => {
+      const m = event.data;
+      if (event.source !== frame.contentWindow || m?.easytp !== 1) return;
+      if (m.type === "ready") frame.contentWindow.postMessage({ easytp: 1, type: "init", tool, lang: I18N.lang }, "*");
+      if (m.type !== "create") return;
+      request = { engine: m.engine, options: m.options, files: m.files };
+      if (typeof m.name === "string" && m.name) name.value = m.name.slice(0, 120);
+      error.textContent = ""; done.replaceChildren();
+      frame.hidden = true; form.hidden = false;
+      name.focus();
+    };
+    addEventListener("message", listen);
+    stopTool = () => { removeEventListener("message", listen); stopTool = null; };
+  }
+  view.replaceChildren(...[head, frame, form].filter(Boolean));
+}
+
 // ---------- contador de visitas (só no site) ----------
 // Conta uma visita por sessão do browser. Se o serviço falhar, o contador não aparece.
 async function countVisit() {
@@ -357,11 +449,21 @@ async function countVisit() {
 if (web && location.hostname.endsWith(".github.io")) countVisit();
 
 // ---------- navegação ----------
-const views = { novo: newView, creator: creatorView, meus: mineView, detetar: scanView };
-function render() {
+const views = { novo: newView, creator: creatorView, meus: mineView, ferramentas: toolsView, detetar: scanView };
+if (!web) $("nav a[hidden]").hidden = false;
+const markPage = page => { for (const a of document.querySelectorAll("nav a")) a.hash === "#" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); };
+async function render() {
+  const wanted = /^#ferramenta-([a-z0-9-]+)$/.exec(location.hash)?.[1];
+  if (wanted && !web) {
+    history.replaceState(null, "", "#ferramentas");
+    const tool = (await api("tools")).tools.find(t => t.id === wanted);
+    if (tool) { markPage("ferramentas"); return openTool(tool); }
+  }
   const page = location.hash.slice(1) in views ? location.hash.slice(1) : "novo";
-  for (const a of document.querySelectorAll("nav a")) a.hash === "#" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-  views[page]();
+  markPage(page);
+  stopTool?.();
+  delete view.dataset.turn;
+  attempt(async () => views[page]())();
 }
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); view.focus({ preventScroll: true }); });
 addEventListener("beforeunload", event => { if (state.dirty) event.preventDefault(); });

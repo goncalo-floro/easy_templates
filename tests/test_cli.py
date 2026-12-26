@@ -119,7 +119,7 @@ class CliTest(unittest.TestCase):
     def test_help(self):
         general = self.ok("help")
         for name in cli.COMMANDS:
-            self.assertTrue(hasattr(cli.Cli, "do_" + name))
+            self.assertTrue(hasattr(cli.Cli, "do_" + name.replace("-", "_")))
             self.assertIn("\n  " + name, general)
             for language in ("pt", "en"):
                 text = self.ok("help", name, lang=language)

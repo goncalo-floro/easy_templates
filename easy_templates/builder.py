@@ -10,7 +10,8 @@ import subprocess
 from .lang import tr
 from .tree import TemplateError, check_name, clean_tree, slugify
 
-_VAR = re.compile(r"\{\{\s*(nome|slug|descricao|data|ano)\s*\}\}")
+_VAR = re.compile(r"\{\{\s*([a-z][a-z0-9-]*)\s*\}\}")
+_ESCAPED = (".json", ".toml", ".godot")
 
 
 def variables(name, description):
@@ -19,11 +20,13 @@ def variables(name, description):
             "data": today.isoformat(), "ano": str(today.year)}
 
 
-def render(text, values, filename=""):
+def render(text, values, filename="", escaped=_ESCAPED):
     """Troca {{nome}}, {{slug}}, ... Em JSON/TOML/Godot escapa aspas e quebras de linha."""
-    escape = filename.lower().endswith((".json", ".toml", ".godot"))
+    escape = filename.lower().endswith(escaped)
 
     def swap(match):
+        if match.group(1) not in values:
+            return match.group(0)
         value = values[match.group(1)]
         return json.dumps(value, ensure_ascii=False)[1:-1] if escape else value
 
@@ -59,15 +62,19 @@ def _write(nodes, folder, gitkeep):
 
 
 def create_project(template, parent, name, description="", gitkeep=True, git=False):
-    """Cria parent/name. Nunca escreve por cima do que já existe."""
     name = check_name((name or "").strip())
+    tree = render_tree(template["tree"], variables(name, description or ""))
+    return build(parent, name, lambda work: _write(tree, work, gitkeep), git)
+
+
+def build(parent, name, write, git=False):
+    """Cria parent/name, com o que write(pasta) lá puser. Nunca escreve por cima do que já existe."""
     parent = os.path.expanduser((parent or "").strip())
     if not os.path.isabs(parent) or not os.path.isdir(parent):
         raise TemplateError(tr("Escolhe uma pasta de destino que exista."))
     target = os.path.join(parent, name)
     if os.path.lexists(target):
         raise TemplateError(tr("Já existe “{name}” nessa pasta. Escolhe outro nome.", name=name))
-    tree = render_tree(template["tree"], variables(name, description or ""))
 
     # Monta tudo ao lado e só no fim muda o nome: se falhar, não fica nada a meio.
     temp = None
@@ -78,7 +85,7 @@ def create_project(template, parent, name, description="", gitkeep=True, git=Fal
         temp = folder
         work = os.path.join(temp, "p")
         os.mkdir(work)
-        _write(tree, work, gitkeep)
+        write(work)
         os.rename(work, target)
     except PermissionError:
         raise TemplateError(tr("Não tenho permissão para escrever nessa pasta.")) from None

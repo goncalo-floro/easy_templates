@@ -12,6 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from easy_templates import tools  # noqa: E402
 from easy_templates.builder import create_project  # noqa: E402
 from easy_templates.server import make_server  # noqa: E402
 from easy_templates.tree import clean_template  # noqa: E402
@@ -83,10 +84,65 @@ def use_app(page, url, home):
     expect(page.locator(".item").first).to_be_visible()
 
 
+TRY_TO_ESCAPE = """async () => {
+  const out = {};
+  const attempt = async (name, fn) => { try { out[name] = Boolean(await fn()); } catch { out[name] = false; } };
+  await attempt("página", () => parent.document.body);
+  await attempt("token", async () => (await (await fetch("/")).text()).length);
+  await attempt("api", async () => (await fetch("/api/templates", { method: "POST", body: "{}" })).ok);
+  await attempt("internet", () => fetch("https://api.github.com/", { mode: "no-cors" }));
+  await attempt("armazenamento", () => localStorage);
+  return out;
+}"""
+
+
+def use_tools(page, url, home):
+    """Uma ferramenta nova, com a interface própria isolada, e outra sem interface."""
+    made = tools.starter(home, "Exemplo")
+    page.goto(url)
+    page.locator("nav a", has_text="Ferramentas").click()
+    expect(page.locator("#view")).to_contain_text("Ainda não tens ferramentas")
+    page.get_by_label("Instalar do GitHub").fill(made["path"])
+    page.get_by_role("button", name="Instalar").click()
+    page.get_by_role("button", name="Abrir", exact=True).click()
+    ui = page.frame_locator("iframe.tool")
+    expect(ui.locator("#message")).to_have_value("Olá!")
+    frame = next(f for f in page.frames if "/tools/" in f.url)
+    assert not any(frame.evaluate(TRY_TO_ESCAPE).values()), "a interface de uma ferramenta saiu da caixa"
+    ui.locator("#message").fill("Bom dia")
+    image = os.path.join(home, "boneco.png")
+    with open(image, "wb") as file:
+        file.write(b"\x89PNG\0\1")
+    ui.locator("#image").set_input_files(image)
+    ui.get_by_role("button", name="Criar projeto").click()
+    page.get_by_label("Nome do projeto").fill("Com interface")
+    page.get_by_label("Criar em").fill(home)
+    page.get_by_role("button", name="Criar projeto").click()
+    expect(page.locator(".done")).to_contain_text("Projeto criado")
+    project = os.path.join(home, "Com interface")
+    with open(os.path.join(project, "assets", "sprites", "player.png"), "rb") as file:
+        assert file.read() == b"\x89PNG\0\1"
+    with open(os.path.join(project, "src", "main.gd"), encoding="utf-8") as file:
+        assert "Bom dia" in file.read()
+    # Sem ui/, a app faz um formulário com as opções. O comando abre logo a ferramenta.
+    shutil.rmtree(os.path.join(made["path"], "ui"))
+    page.goto(url + "#ferramenta-exemplo")
+    page.get_by_label("Mensagem no ecrã").fill("Outra")
+    page.get_by_label("Juntar um ficheiro de notas").check()
+    page.get_by_label("Nome do projeto").fill("Sem interface")
+    page.get_by_role("button", name="Criar projeto").click()
+    expect(page.locator(".done")).to_contain_text("Projeto criado")
+    assert os.path.exists(os.path.join(home, "Sem interface", "src", "NOTES.md"))
+    page.get_by_role("button", name="Voltar às ferramentas").click()
+    page.get_by_role("button", name="Remover").click()
+    expect(page.locator("#view")).to_contain_text("Ainda não tens ferramentas")
+    assert os.path.exists(os.path.join(made["path"], "tool.json"))
+
+
 def check_sizes(page, url, picker=True):
     for width, height in SIZES:
         page.set_viewport_size({"width": width, "height": height})
-        for name in PAGES:
+        for name in PAGES + ["ferramentas"] * picker:
             page.goto(url + "#" + name)
             expect(page.locator("nav a[aria-current]")).to_have_attribute("href", "#" + name)
             extra = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
@@ -317,7 +373,7 @@ def run(playwright, name):
         home = os.path.realpath(home)
         mine = os.path.join(home, "myTemplates")
         shutil.copytree(os.path.join(ROOT, "myTemplates"), mine)
-        server = make_server(0, mine)
+        server = make_server(0, mine, os.path.join(home, ".tools"))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = getattr(playwright, name).launch()
         page = browser.new_page(viewport={"width": 1366, "height": 768}, locale="pt-PT")
@@ -327,6 +383,7 @@ def run(playwright, name):
         url = f"http://127.0.0.1:{server.server_port}/"
         try:
             use_app(page, url, home)
+            use_tools(page, url, home)
             check_sizes(page, url)
             assert not errors, errors
             print(f"OK {name} {browser.version} em {sys.platform}", flush=True)

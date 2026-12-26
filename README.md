@@ -40,6 +40,8 @@ easytp help                      # mostra todos os comandos
 | `create`, `edit`, `copy`, `delete` | Faz e muda os teus |
 | `export`, `import` | Guarda-os em ficheiros, ou vai buscá-los |
 | `scan`, `from` | Faz templates a partir de projetos que já tens |
+| `tools`, `install`, `uninstall` | Vê, instala e remove ferramentas |
+| `new-tool` | Começa uma ferramenta tua |
 | `app` | Abre a app no browser |
 | `vars`, `version`, `help` | Variáveis, versão e ajuda |
 
@@ -56,6 +58,23 @@ Se o `pip` recusar instalar (acontece no Linux e no macOS), usa `pipx install` c
 - **Detetar parecidos:** junta os projetos que já tens com a mesma organização e propõe um template. Só lê nomes, nunca o conteúdo.
 
 Aparece na tua língua: português, inglês, espanhol, francês ou alemão.
+
+<details>
+<summary><b>Ferramentas: projetos já feitos, com interface própria</b></summary>
+
+Uma ferramenta cria um tipo de projeto pronto a usar, com o código em `src/` e as imagens e os sons em `assets/`. Existem na app e no terminal, mas ainda não no site.
+
+```bash
+easytp install utilizador/repositorio   # instala do GitHub
+easytp platformer                       # abre a interface de uma ferramenta
+easytp platformer new "O meu jogo"      # cria sem abrir nada
+```
+
+**Fazer uma tua:** `easytp new-tool "Nome"` cria uma pasta com um exemplo que já funciona, e o README lá dentro explica o resto.
+
+A interface de uma ferramenta corre isolada e não mexe no teu computador. Os projetos que ela cria têm código de quem a fez, por isso instala só de quem confias.
+
+</details>
 
 <details>
 <summary><b>Preencher nomes e textos sozinho</b></summary>

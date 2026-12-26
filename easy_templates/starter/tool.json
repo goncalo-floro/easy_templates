@@ -1,0 +1,22 @@
+{
+  "easytp": 1,
+  "id": "TOOL_ID",
+  "name": "TOOL_NAME",
+  "version": "0.1.0",
+  "description": { "pt": "O que esta ferramenta cria.", "en": "What this tool creates." },
+  "engines": {
+    "godot": "Godot 4"
+  },
+  "options": {
+    "message": {
+      "type": "text",
+      "name": { "pt": "Mensagem no ecrã", "en": "Message on screen" },
+      "default": "Olá!"
+    },
+    "notes": {
+      "type": "bool",
+      "name": { "pt": "Juntar um ficheiro de notas", "en": "Add a notes file" },
+      "default": false
+    }
+  }
+}

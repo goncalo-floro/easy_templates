@@ -1,0 +1,418 @@
+"""Subferramentas: pastas com um tool.json que sabem criar um tipo de projeto.
+
+tool.json             nome, versão, motores e opções
+ui/index.html         a interface própria (opcional); sem ela, a app faz um formulário com as opções
+engines/<motor>/      o projeto já feito, copiado tal e qual
+assets/               vai para assets/ do projeto, seja qual for o motor
+extras/<opção>/       só entra quando essa opção está ligada
+
+A ferramenta decide o que criar. Quem escreve no disco é sempre o Easy Templates.
+"""
+import base64
+import binascii
+import io
+import json
+import os
+import re
+import secrets
+import shutil
+import stat
+import urllib.error
+import urllib.request
+import zipfile
+
+from . import lang
+from .builder import build, render, variables
+from .lang import tr
+from .tree import TemplateError, check_name
+
+FORMAT = 1
+MARK = ".easytp.json"  # fica no projeto, a dizer de onde veio
+APPROVED = "https://raw.githubusercontent.com/goncalo-floro/easy-templates-tools/HEAD/tools.json"
+MAX_FILES, MAX_BYTES = 5000, 200 * 1024 * 1024
+RESERVED_OPTIONS = {"in", "desc", "engine", "git", "open", "help", "nome", "slug", "descricao", "data", "ano"}
+_ID = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+")
+_ESCAPED = (".json", ".toml", ".godot", ".tscn", ".tres", ".gd", ".cs", ".js", ".py")
+
+
+# ---------- tool.json ----------
+def _bad(what):
+    raise TemplateError(tr("O tool.json não está certo: {what}", what=what))
+
+
+def _text(value, where, limit=200, needed=True):
+    """Um texto, ou {"pt": "...", "en": "..."}."""
+    if isinstance(value, dict) and value and all(isinstance(v, str) for v in value.values()):
+        value = value.get(lang.current.get()) or value.get("en") or next(iter(value.values()))
+    if value is None and not needed:
+        return ""
+    if not isinstance(value, str) or (needed and not value.strip()) or len(value) > limit:
+        _bad(where)
+    return value.strip()
+
+
+def _option(key, data):
+    if not _ID.fullmatch(key) or key in RESERVED_OPTIONS or key.startswith("no-") or not isinstance(data, dict):
+        _bad(f"options.{key}")
+    kind = data.get("type", "bool")
+    option = {"id": key, "type": kind, "name": _text(data.get("name"), f"options.{key}.name")}
+    if kind == "choice":
+        choices = data.get("choices")
+        if not isinstance(choices, dict) or not choices:
+            _bad(f"options.{key}.choices")
+        option["choices"] = {k: _text(v, f"options.{key}.choices.{k}") for k, v in choices.items()}
+    elif kind == "number":
+        for limit in ("min", "max"):
+            if limit in data:
+                if isinstance(data[limit], bool) or not isinstance(data[limit], (int, float)):
+                    _bad(f"options.{key}.{limit}")
+                option[limit] = data[limit]
+    elif kind not in ("bool", "text"):
+        _bad(f"options.{key}.type")
+    empty = {"bool": False, "text": "", "number": option.get("min", 0), "choice": next(iter(option.get("choices", {"": ""})))}
+    option["default"] = data.get("default", empty[kind])
+    try:
+        check_value(option, option["default"])
+    except TemplateError:
+        _bad(f"options.{key}.default")
+    return option
+
+
+def check_value(option, value):
+    kind = option["type"]
+    good = {"bool": isinstance(value, bool), "text": isinstance(value, str) and len(value) <= 1000,
+            "number": isinstance(value, (int, float)) and not isinstance(value, bool)
+            and option.get("min", value) <= value <= option.get("max", value),
+            "choice": isinstance(value, str) and value in option.get("choices", {})}[kind]
+    if not good:
+        raise TemplateError(tr("“{value}” não serve para {name}.", value=value, name=option["name"]))
+    return value
+
+
+def read(folder):
+    """Lê e confirma uma ferramenta."""
+    try:
+        with open(os.path.join(folder, "tool.json"), encoding="utf-8-sig") as file:
+            data = json.load(file)
+    except FileNotFoundError:
+        raise TemplateError(tr("Isto não é uma ferramenta: falta o tool.json.")) from None
+    except ValueError:
+        raise TemplateError(tr("O tool.json não está certo: {what}", what="JSON")) from None
+    if not isinstance(data, dict):
+        _bad("JSON")
+    if data.get("easytp") != FORMAT:
+        raise TemplateError(tr("Esta ferramenta precisa de outra versão do Easy Templates."))
+    tool_id = data.get("id")
+    if not isinstance(tool_id, str) or not _ID.fullmatch(tool_id) or len(tool_id) > 40:
+        _bad("id")
+    engines, options = data.get("engines"), data.get("options", {})
+    if not isinstance(engines, dict) or not engines:
+        _bad("engines")
+    for key in engines:
+        if not _ID.fullmatch(key) or not os.path.isdir(os.path.join(folder, "engines", key)):
+            _bad(f"engines.{key}")
+    if not isinstance(options, dict):
+        _bad("options")
+    return {"id": tool_id, "name": _text(data.get("name"), "name", 60), "version": _text(data.get("version"), "version", 20),
+            "description": _text(data.get("description"), "description", 300, False),
+            "engines": {k: _text(v, f"engines.{k}") for k, v in engines.items()},
+            "options": [_option(k, v) for k, v in options.items()],
+            "ui": os.path.isfile(os.path.join(folder, "ui", "index.html"))}
+
+
+# ---------- as que estão instaladas ----------
+class Tools:
+    def __init__(self, folder, reserved=()):
+        self.root, self.reserved = folder, set(reserved)
+
+    def folder(self, tool_id):
+        if not isinstance(tool_id, str) or not _ID.fullmatch(tool_id):
+            raise TemplateError(tr("Essa ferramenta não está instalada."))
+        try:  # instalada a partir de uma pasta: usa-se essa pasta, para quem a está a fazer ver logo as mudanças
+            with open(os.path.join(self.root, tool_id + ".json"), encoding="utf-8") as file:
+                return json.load(file)["path"]
+        except FileNotFoundError:
+            pass
+        except (ValueError, KeyError, TypeError):
+            raise TemplateError(tr("Essa ferramenta não está instalada.")) from None
+        path = os.path.join(self.root, tool_id)
+        if not os.path.isdir(path):
+            raise TemplateError(tr("Essa ferramenta não está instalada."))
+        return path
+
+    def has(self, tool_id):
+        try:
+            return bool(self.folder(tool_id))
+        except TemplateError:
+            return False
+
+    def get(self, tool_id):
+        folder = self.folder(tool_id)
+        tool = read(folder)
+        if tool["id"] != tool_id:
+            _bad("id")
+        return {**tool, "linked": os.path.exists(os.path.join(self.root, tool_id + ".json")), "source": self._source(folder)}
+
+    @staticmethod
+    def _source(folder):
+        try:
+            with open(os.path.join(folder, ".source"), encoding="utf-8") as file:
+                return file.read(200)
+        except OSError:
+            return folder
+
+    def list(self):
+        """Devolve (ferramentas, avisos). Uma estragada não esconde as outras."""
+        found, warnings = [], []
+        names = os.listdir(self.root) if os.path.isdir(self.root) else []
+        for name in sorted({n[:-5] if n.endswith(".json") else n for n in names}):
+            if _ID.fullmatch(name):
+                try:
+                    found.append(self.get(name))
+                except TemplateError as error:
+                    warnings.append(f"{name}: {error}")
+        return found, warnings
+
+    def resolve(self, what):
+        """De onde vem: {"kind": "folder" | "approved" | "repo", ...}."""
+        what = (what or "").strip() if isinstance(what, str) else ""
+        what = re.sub(r"^https?://(www\.)?github\.com/", "", what).rstrip("/")
+        what = what[:-4] if what.endswith(".git") else what
+        folder = os.path.abspath(os.path.expanduser(what)) if what else ""
+        if what and (what.startswith((".", "~", os.sep)) or os.path.isabs(what)):
+            return {"kind": "folder", "path": folder}
+        if _ID.fullmatch(what):
+            for tool in available():
+                if tool["id"] == what:
+                    return {"kind": "approved", **tool}
+            raise TemplateError(tr("Não há nenhuma ferramenta aprovada chamada “{name}”.", name=what))
+        if _REPO.fullmatch(what) and what.split("/")[1] not in (".", ".."):
+            return {"kind": "repo", "repo": what, "ref": "HEAD"}
+        raise TemplateError(tr("Escreve o nome de uma ferramenta, utilizador/repositório, ou o caminho de uma pasta."))
+
+    def _allowed(self, tool):
+        if tool["id"] in self.reserved:
+            raise TemplateError(tr("Uma ferramenta não se pode chamar “{name}”: já é um comando.", name=tool["id"]))
+        return tool
+
+    def install(self, source):
+        """Instala, ou atualiza se já lá estiver."""
+        os.makedirs(self.root, exist_ok=True)
+        if source["kind"] == "folder":
+            tool = self._allowed(read(source["path"]))
+            self.remove(tool["id"], missing=True)
+            with open(os.path.join(self.root, tool["id"] + ".json"), "w", encoding="utf-8") as file:
+                json.dump({"path": source["path"]}, file, ensure_ascii=False)
+            return self.get(tool["id"])
+        temp = os.path.join(self.root, ".novo-" + secrets.token_hex(6))
+        try:
+            unpack(download(f"https://codeload.github.com/{source['repo']}/zip/{source['ref']}"), temp)
+            tool = self._allowed(read(temp))
+            if source["kind"] == "approved" and tool["id"] != source["id"]:
+                _bad("id")
+            with open(os.path.join(temp, ".source"), "w", encoding="utf-8") as file:
+                file.write(source["repo"])
+            self.remove(tool["id"], missing=True)
+            os.rename(temp, os.path.join(self.root, tool["id"]))
+        finally:
+            shutil.rmtree(temp, ignore_errors=True)
+        return self.get(tool["id"])
+
+    def remove(self, tool_id, missing=False):
+        """Uma pasta ligada nunca é apagada: só deixa de estar ligada."""
+        if not self.has(tool_id):
+            if missing:
+                return
+            raise TemplateError(tr("Essa ferramenta não está instalada."))
+        link = os.path.join(self.root, tool_id + ".json")
+        if os.path.exists(link):
+            os.remove(link)
+        else:
+            shutil.rmtree(os.path.join(self.root, tool_id))
+
+
+# ---------- descarregar ----------
+class NotFound(TemplateError):
+    pass
+
+
+def download(url, limit=MAX_BYTES):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "easytp"}), timeout=30) as answer:
+            data = answer.read(limit + 1)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            raise NotFound(tr("Não encontrei isso no GitHub. O repositório existe e é público?")) from None
+        raise TemplateError(tr("Não consegui descarregar: {what}", what=error.code)) from None
+    except OSError as error:
+        raise TemplateError(tr("Não consegui descarregar: {what}", what=getattr(error, "reason", error))) from None
+    if len(data) > limit:
+        raise TemplateError(tr("A ferramenta é demasiado grande."))
+    return data
+
+
+def available():
+    """As ferramentas aprovadas. Cada uma fica presa à versão (ref) que foi aprovada."""
+    try:
+        data = json.loads(download(APPROVED, 1024 * 1024))
+        return [{"id": k, "repo": v["repo"], "ref": v["ref"], "name": _text(v.get("name", k), k), "description": _text(v.get("description"), k, 300, False)}
+                for k, v in data.items() if _ID.fullmatch(k) and _REPO.fullmatch(v["repo"]) and re.fullmatch(r"[0-9a-f]{40}", v["ref"])]
+    except NotFound:
+        return []  # ainda não há lista
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        if isinstance(error, TemplateError):
+            raise
+        raise TemplateError(tr("Não consegui ler a lista de ferramentas.")) from None
+
+
+def unpack(data, folder):
+    """Abre o zip do GitHub, que traz tudo dentro de uma pasta. Nada pode sair de folder."""
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        items = [i for i in archive.infolist() if not i.is_dir()]
+        if len(items) > MAX_FILES or sum(i.file_size for i in items) > MAX_BYTES:
+            raise TemplateError(tr("A ferramenta é demasiado grande."))
+        os.mkdir(folder)
+        for item in items:
+            parts = [check_name(p) for p in item.filename.split("/")[1:]]
+            if not parts or stat.S_ISLNK(item.external_attr >> 16):
+                continue
+            path = os.path.join(folder, *parts)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "xb") as file:
+                file.write(archive.read(item))
+    except (zipfile.BadZipFile, FileExistsError):
+        raise TemplateError(tr("O ficheiro descarregado está estragado.")) from None
+
+
+# ---------- criar um projeto ----------
+def _walk(root, inside=""):
+    """[(caminho no projeto, ficheiro)], sem ligações nem pastas .git."""
+    out = []
+    for base, folders, files in os.walk(root):
+        folders[:] = sorted(f for f in folders if f != ".git" and not os.path.islink(os.path.join(base, f)))
+        for name in sorted(files):
+            path = os.path.join(base, name)
+            if name != ".DS_Store" and not os.path.islink(path):
+                out.append((("/".join([inside] * bool(inside) + os.path.relpath(path, root).split(os.sep))), path))
+    return out
+
+
+def _content(value, path):
+    """O que a interface manda: um texto, ou {"base64": "..."} para imagens e sons."""
+    try:
+        if isinstance(value, str):
+            return value.encode("utf-8")
+        return base64.b64decode(value["base64"], validate=True)
+    except (KeyError, TypeError, ValueError, binascii.Error):
+        raise TemplateError(tr("{what}: conteúdo inválido.", what=path)) from None
+
+
+def plan(folder, tool, name, description="", engine=None, options=None, files=None):
+    """{caminho: conteúdo} de tudo o que vai ser criado."""
+    engine = engine or next(iter(tool["engines"]))
+    if engine not in tool["engines"]:
+        raise TemplateError(tr("Esta ferramenta não tem o motor “{name}”.", name=engine))
+    options, files = options or {}, files or {}
+    known = {o["id"]: o for o in tool["options"]}
+    if not isinstance(options, dict) or not isinstance(files, dict) or set(options) - set(known):
+        raise TemplateError(tr("Pedido inválido."))
+    chosen = {k: check_value(o, options.get(k, o["default"])) for k, o in known.items()}
+    values = {**variables(name, description), **{k: str(v).lower() if isinstance(v, bool) else str(v) for k, v in chosen.items()}}
+
+    parts = _walk(os.path.join(folder, "engines", engine)) + _walk(os.path.join(folder, "assets"), "assets")
+    for key, value in chosen.items():
+        if value is True:
+            parts += _walk(os.path.join(folder, "extras", key))
+    out, seen, size = {}, {}, 0
+
+    def put(path, data, replace=False):
+        nonlocal size
+        pieces = [check_name(p) for p in path.split("/")]
+        if any(p.lower() == ".git" for p in pieces):
+            raise TemplateError(tr("{what}: conteúdo inválido.", what=path))
+        key = "/".join(pieces).lower()
+        if key in seen and not replace:
+            raise TemplateError(tr("Há dois ficheiros para o mesmo sítio: {what}", what=path))
+        if key in seen:
+            path = seen[key]
+        size += len(data)
+        if size > MAX_BYTES or len(out) >= MAX_FILES:
+            raise TemplateError(tr("O projeto é demasiado grande."))
+        out[path], seen[key] = data, path
+
+    for path, source in parts:
+        with open(source, "rb") as file:
+            data = file.read()
+        if len(data) <= 1024 * 1024 and b"\0" not in data:
+            try:
+                data = render(data.decode("utf-8"), values, path, _ESCAPED).encode("utf-8")
+            except UnicodeDecodeError:
+                pass  # não é texto: fica como está
+        put(render(path, values), data)
+    for path, value in files.items():
+        if not path.startswith(("src/", "assets/")):
+            raise TemplateError(tr("A interface só pode criar ficheiros em src/ e assets/."))
+        put(path, _content(value, path), replace=True)
+    for path in seen:  # o mesmo nome não pode ser um ficheiro e uma pasta
+        pieces = path.split("/")
+        for i in range(1, len(pieces)):
+            if "/".join(pieces[:i]) in seen:
+                raise TemplateError(tr("Há dois ficheiros para o mesmo sítio: {what}", what=path))
+    put(MARK, (json.dumps({"tool": tool["id"], "version": tool["version"], "engine": engine, "options": chosen},
+                          ensure_ascii=False, indent=2) + "\n").encode("utf-8"), replace=True)
+    return out
+
+
+def create(folder, tool, parent, name, description="", engine=None, options=None, files=None, git=False):
+    name = check_name((name or "").strip())
+
+    def write(work):
+        for path, data in contents.items():
+            target = os.path.join(work, *path.split("/"))
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "xb") as file:
+                file.write(data)
+    contents = plan(folder, tool, name, description or "", engine, options, files)
+    return build(parent, name, write, git)
+
+
+def folders(paths):
+    """Uma árvore como a dos templates, para mostrar o que vai ser criado."""
+    root = []
+    for path in sorted(paths):
+        nodes, pieces = root, path.split("/")
+        for piece in pieces[:-1]:
+            node = next((n for n in nodes if n["type"] == "dir" and n["name"] == piece), None)
+            if not node:
+                node = {"type": "dir", "name": piece, "note": "", "children": []}
+                nodes.append(node)
+            nodes = node["children"]
+        nodes.append({"type": "file", "name": pieces[-1], "note": "", "content": ""})
+    return root
+
+
+# ---------- começar uma ferramenta nova ----------
+def starter(parent, name):
+    from .paths import PACKAGE
+    from .tree import slugify
+    title = (name or "").strip()
+    if not title or len(title) > 60:
+        raise TemplateError(tr("Dá um nome à ferramenta."))
+    tool_id = slugify(title)
+    if not _ID.fullmatch(tool_id) or len(tool_id) > 40:
+        raise TemplateError(tr("O nome da ferramenta tem de começar por uma letra."))
+    source = os.path.join(PACKAGE, "starter")
+
+    def write(work):
+        for path, file in _walk(source):
+            with open(file, encoding="utf-8") as f:
+                text = f.read()
+            quoted = json.dumps(title, ensure_ascii=False)[1:-1] if path.endswith(".json") else title
+            text = text.replace("TOOL_ID", tool_id).replace("TOOL_NAME", quoted)
+            target = os.path.join(work, *path.replace("gitignore.txt", ".gitignore").split("/"))
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "x", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+    return {**build(parent, "easytp-" + tool_id, write), "id": tool_id}

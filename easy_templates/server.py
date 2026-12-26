@@ -5,20 +5,26 @@ import secrets
 import string
 import subprocess
 import sys
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import lang
+from . import lang, tools
 from .builder import create_project
 from .lang import tr
-from .paths import GENERAL, MINE, ROOT, WEB
+from .paths import GENERAL, MINE, ROOT, TOOLS, WEB
 from .scanner import scan
 from .store import Store
-from .tree import TemplateError
+from .tree import TemplateError, check_name
 
 STATIC = {"/app.js": "text/javascript", "/local.js": "text/javascript",
           "/lang.js": "text/javascript", "/i18n.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml",
           "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/manifest.webmanifest": "application/manifest+json"}
 MAX_BODY = 5_000_000
+MAX_TOOL_BODY = 100_000_000  # a interface de uma ferramenta pode mandar imagens e sons
+# Sem depender do registo do Windows, que às vezes tem os tipos trocados.
+TYPES = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
+         ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".ico": "image/x-icon", ".wasm": "application/wasm",
+         ".ogg": "audio/ogg", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf"}
 
 
 class Server(ThreadingHTTPServer):
@@ -61,13 +67,15 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def _send(self, status, body, kind):
+    def _send(self, status, body, kind, policy="default-src 'self'; frame-ancestors 'none'"):
         self.send_response(status)
         self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", policy)
+        if policy.startswith("sandbox"):
+            self.send_header("Access-Control-Allow-Origin", "null")  # é assim que se chama uma página isolada
         self.end_headers()
         self.wfile.write(body)
 
@@ -89,7 +97,28 @@ class Handler(BaseHTTPRequestHandler):
         if path in STATIC:
             with open(os.path.join(WEB, path[1:]), "rb") as file:
                 return self._send(200, file.read(), STATIC[path])
+        if path.startswith("/tools/"):
+            return self._tool_file(path)
         self._json({"error": tr("Não encontrado.")}, 404)
+
+    def _tool_file(self, path):
+        """A interface de uma ferramenta. Corre isolada: não vê a app, não tem internet e não mexe no disco."""
+        here = "http://" + self.headers["Host"]
+        policy = (f"sandbox allow-scripts allow-forms allow-pointer-lock; default-src {here} data: blob:; "
+                  f"script-src {here} 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src {here} 'unsafe-inline'; form-action 'none'; frame-ancestors {here}")
+        try:
+            _, _, tool_id, *inside = [urllib.parse.unquote(p) for p in path.split("/")]
+            if len(inside) < 2 or inside[0] not in ("ui", "assets"):
+                raise TemplateError("")
+            root = os.path.realpath(self.server.tools.folder(tool_id))
+            target = os.path.realpath(os.path.join(root, *map(check_name, inside)))
+            if not target.startswith(root + os.sep):
+                raise TemplateError("")
+            with open(target, "rb") as file:
+                body = file.read()
+        except (TemplateError, OSError, ValueError):
+            return self._send(404, b"", "text/plain", policy)
+        self._send(200, body, TYPES.get(os.path.splitext(target)[1].lower(), "application/octet-stream"), policy)
 
     def do_POST(self):
         lang.use(self.headers.get("X-Lang", "pt"))
@@ -101,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": tr("Não encontrado.")}, 404)
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if not 0 <= size <= MAX_BODY:
+            if not 0 <= size <= (MAX_TOOL_BODY if self.path == "/api/tool_create" else MAX_BODY):
                 self.close_connection = True
                 raise TemplateError(tr("O pedido é demasiado grande."))
             data = json.loads(self.rfile.read(size) or b"{}")
@@ -151,10 +180,38 @@ class Handler(BaseHTTPRequestHandler):
         return {}
 
 
-def make_server(port=8765, mine_dir=None):
+    # ---------- ferramentas ----------
+    def api_tools(self, data):
+        found, warnings = self.server.tools.list()
+        return {"tools": found, "warnings": warnings}
+
+    def api_tools_approved(self, data):
+        return {"tools": tools.available()}
+
+    def api_tool_install(self, data):
+        source = self.server.tools.resolve(data["what"])
+        if source["kind"] == "repo" and data.get("trust") is not True:
+            return {"ask": source["repo"]}
+        return self.server.tools.install(source)
+
+    def api_tool_remove(self, data):
+        self.server.tools.remove(data["id"])
+        return {}
+
+    def api_tool_create(self, data):
+        tool = self.server.tools.get(data["id"])
+        result = tools.create(self.server.tools.folder(data["id"]), tool, data["parent"], data["name"], data.get("description", ""),
+                              data.get("engine"), data.get("options"), data.get("files"), bool(data.get("git")))
+        self.server.created.add(result["path"])
+        return result
+
+
+def make_server(port=8765, mine_dir=None, tools_dir=None):
     server = Server(("127.0.0.1", port), Handler)
     server.token = secrets.token_urlsafe(24)
     server.store = Store(GENERAL, mine_dir or MINE)
+    from .cli import COMMANDS
+    server.tools = tools.Tools(tools_dir or TOOLS, COMMANDS)
     server.created = set()
     server.pick_folder = None  # a aplicação de Windows põe aqui a janela de pastas do sistema
     return server

@@ -22,6 +22,7 @@ packages = ["easy_templates", "easy_templates.docs"]
 package-dir = { "easy_templates.docs" = "docs" }
 
 [tool.setuptools.package-data]
+easy_templates = ["starter/**/*", "starter/**/.*"]
 "easy_templates.docs" = ["*"]
 
 [tool.setuptools.dynamic]

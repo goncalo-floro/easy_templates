@@ -10,3 +10,5 @@ WEB = os.path.join(PACKAGE if INSTALLED else ROOT, "docs")
 GENERAL = os.path.join(WEB, "templates.json") if INSTALLED else os.path.join(ROOT, "templates")
 MINE = os.environ.get("EASY_TEMPLATES_DIR") or (
     os.path.join(os.path.expanduser("~"), ".easy-templates", "myTemplates") if INSTALLED else os.path.join(ROOT, "myTemplates"))
+TOOLS = os.environ.get("EASY_TEMPLATES_TOOLS") or (
+    os.path.join(os.path.expanduser("~"), ".easy-templates", "tools") if INSTALLED else os.path.join(ROOT, "tools"))

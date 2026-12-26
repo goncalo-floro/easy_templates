@@ -12,9 +12,10 @@ import webbrowser
 from . import __version__, editor, lang
 from .builder import create_project, render, render_tree, variables
 from .lang import tr
-from .paths import GENERAL, MINE
+from .paths import GENERAL, MINE, TOOLS
 from .scanner import scan
 from .store import Store
+from .tools import Tools, available, create, folders, plan, starter
 from .tree import TemplateError, check_name, clean_template
 
 NAME = "easytp"
@@ -86,14 +87,24 @@ COMMANDS = {
     "from": (3, ("PASTA", "FOLDER"), ("Fazer um template a partir de um projeto", "Make a template from one project"),
              ("Só lê nomes, nunca o conteúdo dos ficheiros.", "It only reads names, never the files' contents."),
              [(("--name NOME", "--name NAME"), ("Nome a dar ao template", "Name for the template")), YES], [("from ~/projetos/site", "from ~/projects/site")]),
-    "app": (4, ("", ""), ("Abrir a app no browser", "Open the app in the browser"), None,
+    "tools": (4, ("", ""), ("Ver as ferramentas instaladas e as que há para instalar", "List installed tools and the ones you can install"),
+              ("Uma ferramenta cria um tipo de projeto já pronto, e tem comandos e interface próprios.", "A tool creates one kind of ready-made project, with its own commands and interface."), [], [("tools", "tools")]),
+    "install": (4, ("FERRAMENTA", "TOOL"), ("Instalar ou atualizar uma ferramenta", "Install or update a tool"),
+                ("FERRAMENTA é um nome da lista, utilizador/repositório do GitHub, ou uma pasta tua.", "TOOL is a name from the list, a GitHub user/repository, or a folder of yours."),
+                [YES], [("install platformer", "install platformer"), ("install goncalo-floro/easytp-platformer", "install goncalo-floro/easytp-platformer"), ("install .", "install .")]),
+    "uninstall": (4, ("FERRAMENTA", "TOOL"), ("Remover uma ferramenta", "Remove a tool"),
+                  ("Os projetos já criados não mudam.", "Projects you already created don't change."), [YES], [("uninstall platformer", "uninstall platformer")]),
+    "new-tool": (4, ("NOME", "NAME"), ("Começar uma ferramenta tua", "Start a tool of your own"),
+                 ("Cria uma pasta com um exemplo que já funciona e fica logo instalada.", "Creates a folder with a working example and installs it straight away."),
+                 [(IN, ("Pasta onde criar (se não disseres, é aquela onde estás)", "Where to create it (the current folder if not given)"))], [("new-tool Platformer", "new-tool Platformer")]),
+    "app": (5, ("", ""), ("Abrir a app no browser", "Open the app in the browser"), None,
             [(("--port NÚMERO", "--port NUMBER"), ("Porta a usar (8765)", "Port to use (8765)")), (("--no-browser", "--no-browser"), ("Não abrir o browser", "Don't open the browser"))], [("app", "app")]),
-    "vars": (4, ("", ""), ("Ver as variáveis que podes usar nos templates", "List the variables you can use in templates"), None, [], []),
-    "help": (4, ("[COMANDO]", "[COMMAND]"), ("Ver esta ajuda, ou a de um comando", "Show this help, or a command's"), None, [], [("help new", "help new")]),
-    "version": (4, ("", ""), ("Ver a versão e onde ficam os teus templates", "Show the version and where your templates are kept"), None, [], []),
+    "vars": (5, ("", ""), ("Ver as variáveis que podes usar nos templates", "List the variables you can use in templates"), None, [], []),
+    "help": (5, ("[COMANDO]", "[COMMAND]"), ("Ver esta ajuda, ou a de um comando", "Show this help, or a command's"), None, [], [("help new", "help new")]),
+    "version": (5, ("", ""), ("Ver a versão e onde ficam os teus templates", "Show the version and where your templates are kept"), None, [], []),
 }
 GROUPS = [("Criar projetos", "Create projects"), ("Ver templates", "Browse templates"), ("Fazer e gerir os teus templates", "Make and manage your templates"),
-          ("Aproveitar projetos que já tens", "Reuse projects you already have"), ("App e ajuda", "App and help")]
+          ("Aproveitar projetos que já tens", "Reuse projects you already have"), ("Ferramentas", "Tools"), ("App e ajuda", "App and help")]
 
 
 def table(rows):
@@ -169,6 +180,7 @@ def localized(template):
 class Cli:
     def __init__(self, store=None):
         self.store = store or Store(GENERAL, MINE)
+        self.tools = Tools(TOOLS, COMMANDS)
 
     def templates(self):
         found, warnings = self.store.list()
@@ -439,13 +451,113 @@ class Cli:
         if confirm(tr("Guardar template") + "?", a.yes):
             self.save(template)
 
-    def do_app(self, a):
+    # ---------- ferramentas ----------
+    def do_tools(self, a):
+        found, warnings = self.tools.list()
+        for warning in warnings:
+            print(tr("Não consegui abrir: {what}", what=warning), file=sys.stderr)
+        about = lambda t: (t["id"], t["name"] + (f": {t['description']}" if t["description"] else ""))  # noqa: E731
+        print(L("Instaladas", "Installed") if found else tr("Ainda não tens ferramentas instaladas."))
+        table([about(t) for t in found])
+        try:
+            left = [t for t in available() if t["id"] not in {f["id"] for f in found}]
+        except TemplateError:
+            left = []  # sem internet, ou ainda sem lista
+        if left:
+            print("\n" + tr("Para instalar"))
+            table([about(t) for t in left])
+        if found:
+            print("\n" + L(f"{NAME} {found[0]['id']} abre a interface. {NAME} {found[0]['id']} help mostra os comandos.",
+                           f"{NAME} {found[0]['id']} opens its interface. {NAME} {found[0]['id']} help shows its commands."))
+
+    def do_install(self, a):
+        source = self.tools.resolve(a.tool)
+        if source["kind"] == "repo":
+            question = tr("“{repo}” não está na lista de ferramentas aprovadas. Os projetos que ela cria têm código de quem a fez. Confias nessa pessoa?", repo=source["repo"])
+            if not confirm(question, a.yes):
+                return print(L("Não instalei nada.", "Nothing was installed."))
+        tool = self.tools.install(source)
+        print(tr("“{name}” instalada", name=tool["name"]) + f" ({tool['version']}). " + L(f"Abre-a com: {NAME} {tool['id']}", f"Open it with: {NAME} {tool['id']}"))
+
+    def do_uninstall(self, a):
+        tool_id = a.tool.lower()
+        self.tools.folder(tool_id)
+        if confirm(tr("Remover “{name}”? Os projetos já criados não mudam.", name=tool_id), a.yes):
+            self.tools.remove(tool_id)
+            print(tr("“{name}” removida", name=tool_id))
+
+    def do_new_tool(self, a):
+        result = starter(os.path.abspath(os.path.expanduser(a.folder or os.getcwd())), a.name)
+        print(L("Ferramenta criada: ", "Tool created: ") + result["path"])
+        if self.tools.has(result["id"]):
+            return print(L(f"Já tens outra “{result['id']}” instalada. Para usar esta: ", f"You already have another “{result['id']}” installed. To use this one: ") + f"{NAME} install {shlex.quote(result['path'])}")
+        self.tools.install({"kind": "folder", "path": result["path"]})
+        print(L(f"Já está instalada. Abre-a com: {NAME} {result['id']}", f"It's already installed. Open it with: {NAME} {result['id']}"))
+
+    def run_tool(self, tool_id, argv):
+        """easytp FERRAMENTA [new NOME ... | help]"""
+        tool = self.tools.get(tool_id)
+        action = argv.pop(0) if argv else "open"
+        if action in ("help", "--help", "-h") or {"--help", "-h"} & set(argv):
+            return self.tool_help(tool)
+        p = Parser()
+        if action == "open" or action == "--no-browser":
+            return self.do_app(argparse.Namespace(port=8765, no_browser=action == "--no-browser"), tool_id)
+        if action != "new":
+            raise TemplateError(L(f"“{tool_id}” não tem o comando “{action}”. Vê os que há com {NAME} {tool_id} help.",
+                                  f"“{tool_id}” has no “{action}” command. See them with {NAME} {tool_id} help."))
+        p.add_argument("project", nargs="?")
+        for flag in ("--in", "--desc", "--engine"):
+            p.add_argument(flag, dest="_" + flag[2:])
+        for flag in ("--git", "--open", "--dry-run"):
+            p.add_argument(flag, dest="_" + flag[2:].replace("-", "_"), action="store_true")
+        for o in tool["options"]:
+            if o["type"] == "bool":
+                p.add_argument("--" + o["id"], dest=o["id"], action="store_true", default=None)
+                p.add_argument("--no-" + o["id"], dest=o["id"], action="store_false", default=None)
+            else:
+                p.add_argument("--" + o["id"], dest=o["id"], type=float if o["type"] == "number" else str)
+        a = vars(p.parse_intermixed_args(argv))
+        name = a["project"] or (ask(tr("Nome do projeto")) if interactive() else "")
+        if not name:
+            raise Usage
+        check_name(name.strip())
+        options = {o["id"]: a[o["id"]] for o in tool["options"] if a[o["id"]] is not None}
+        options = {k: int(v) if isinstance(v, float) and v.is_integer() else v for k, v in options.items()}
+        parent, folder = os.path.abspath(os.path.expanduser(a["_in"] or os.getcwd())), self.tools.folder(tool_id)
+        if a["_dry_run"]:
+            print(os.path.join(parent, name.strip()) + os.sep)
+            print("\n".join(editor.lines(folders(plan(folder, tool, name.strip(), a["_desc"] or "", a["_engine"], options)))))
+            return print("\n" + L("Foi só uma simulação: não criei nada.", "This was only a preview: nothing was created."))
+        result = create(folder, tool, parent, name, a["_desc"] or "", a["_engine"], options, git=a["_git"])
+        print(tr("Projeto criado") + ": " + result["path"])
+        if result["warning"]:
+            print(result["warning"], file=sys.stderr)
+        if a["_open"]:
+            from .server import open_folder
+            open_folder(result["path"])
+
+    def tool_help(self, tool):
+        print(tool["name"] + (f": {tool['description']}" if tool["description"] else "") + "\n")
+        table([(f"{NAME} {tool['id']}", L("Abrir a interface", "Open the interface")),
+               (f"{NAME} {tool['id']} new {L('NOME', 'NAME')} [{L('opções', 'options')}]", L("Criar um projeto", "Create a project"))])
+        rows = [(L(*IN), L("Pasta onde criar", "Where to create it")), ("--desc " + L("TEXTO", "TEXT"), tr("Descrição do projeto")),
+                ("--engine", ", ".join(tool["engines"])), ("--git", tr("Iniciar repositório Git")), ("--open", L("Abrir a pasta no fim", "Open the folder when done")),
+                ("--dry-run", L("Mostrar o que ia criar, sem criar nada", "Show what would be created, without creating it"))]
+        for o in tool["options"]:
+            on = o["default"] is True
+            flag = "--" + ("no-" if on else "") + o["id"] + {"bool": "", "text": " " + L("TEXTO", "TEXT"), "number": " " + L("NÚMERO", "NUMBER"), "choice": " " + "|".join(o.get("choices", {}))}[o["type"]]
+            rows.append((flag, (L("Sem: ", "Without: ") if on else "") + o["name"] + ("" if o["type"] == "bool" or o["default"] == "" else f" ({o['default']})")))
+        print("\n" + L("Opções", "Options"))
+        table(rows)
+
+    def do_app(self, a, tool=None):
         from .server import make_server
         try:
             server = make_server(a.port)
         except OSError:
             server = make_server(0)  # porta ocupada: usa uma livre
-        url = f"http://127.0.0.1:{server.server_port}/"
+        url = f"http://127.0.0.1:{server.server_port}/" + (f"#ferramenta-{tool}" if tool else "")
         print(L(f"Easy Templates em {url}  (Ctrl+C para sair)", f"Easy Templates at {url}  (Ctrl+C to quit)"), flush=True)
         if not a.no_browser:
             webbrowser.open(url)
@@ -528,6 +640,12 @@ def parser_for(name):
         p.add_argument("folder")
         p.add_argument("--name")
         p.add_argument("--yes", "-y", action="store_true")
+    elif name in ("install", "uninstall"):
+        p.add_argument("tool")
+        p.add_argument("--yes", "-y", action="store_true")
+    elif name == "new-tool":
+        p.add_argument("name")
+        p.add_argument("--in", dest="folder")
     elif name == "app":
         p.add_argument("--port", type=int, default=8765)
         p.add_argument("--no-browser", action="store_true")
@@ -554,11 +672,20 @@ def main(argv=None, store=None):
     name = {"-h": "help", "--help": "help", "--version": "version", "-v": "version"}.get(name, name)
     try:
         if name not in COMMANDS:
-            raise TemplateError(unknown(name))
+            cli = Cli(store)
+            if not cli.tools.has(name):
+                near = difflib.get_close_matches(name.lower(), [t["id"] for t in cli.tools.list()[0]], 1, 0.6)
+                raise TemplateError(L(f"O comando “{name}” não existe. Querias dizer {near[0]}?", f"There is no command “{name}”. Did you mean {near[0]}?") if near else unknown(name))
+            try:
+                cli.run_tool(name, argv)
+            except Usage:
+                print(L(f"Não percebi esse comando. Vê as opções com {NAME} {name} help.", f"I didn't understand that command. See the options with {NAME} {name} help."), file=sys.stderr)
+                return 2
+            return 0
         if "--help" in argv or "-h" in argv:
             name, argv = "help", [name]
         try:
-            getattr(Cli(store), "do_" + name)(parser_for(name).parse_intermixed_args(argv))
+            getattr(Cli(store), "do_" + name.replace("-", "_"))(parser_for(name).parse_intermixed_args(argv))
         except Usage:
             print(L("Não percebi esse comando. Uso: ", "I didn't understand that command. Usage: ") + usage(name) + "\n"
                   + L(f"Vê as opções com {NAME} help {name}.", f"See the options with {NAME} help {name}."), file=sys.stderr)
