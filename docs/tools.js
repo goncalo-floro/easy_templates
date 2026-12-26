@@ -109,7 +109,8 @@ const SiteTools = (() => {
   const known = id => store("files", "readonly", s => s.get(id)).then(r => r ?? {}, () => ({}));
   const draft = ({ id }) => store("drafts", "readonly", s => s.get(id)).then(r => ({ draft: r ?? "" }), () => ({ draft: "" }));
   const saveDraft = ({ id, draft: value }) => store("drafts", "readwrite", s => s.put(String(value).slice(0, 50_000_000), id)).then(() => ({}));
-  const same = async (a, b) => a.handle && b.handle ? a.handle.isSameEntry(b.handle) : Boolean(a.file && b.file) && ["name", "size", "lastModified"].every(k => a.file[k] === b.file[k]);
+  const same = async (a, b) => a.handle && b.handle ? a.handle.isSameEntry(b.handle) : Boolean(a.file && b.bytes) && a.file.name === b.name && a.file.size === b.bytes.byteLength && a.file.lastModified === b.time;
+  const copy = async file => ({ name: file.name, type: file.type, time: file.lastModified, bytes: await file.arrayBuffer() }); // o Safari nem sempre deixa guardar um File
   /** items: [{ handle } ou { file }]. A ferramenta recebe um código e o conteúdo. */
   async function allow(id, items) {
     const all = await known(id), out = [];
@@ -118,20 +119,20 @@ const SiteTools = (() => {
       for (const [k, other] of Object.entries(all)) if (await same(item, other)) code = k;
       code ??= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, "0")).join("");
       const blob = item.file ?? await item.handle.getFile();
-      all[code] = item.handle ? { handle: item.handle } : { file: item.file };
+      all[code] = item.handle ? { handle: item.handle } : await copy(blob);
       out.push({ file: code, name: blob.name, blob });
     }
     try { await store("files", "readwrite", s => s.put(all, id)); }
     catch { // o browser não guarda ligações: fica a cópia
-      for (const item of out) all[item.file] = { file: item.blob };
+      for (const item of out) all[item.file] = await copy(item.blob);
       await store("files", "readwrite", s => s.put(all, id)).catch(() => fail("O browser não deixou guardar. Pode estar sem espaço ou em modo privado."));
     }
-    if (Object.values(all).some(f => f.file)) navigator.storage?.persist?.().catch(() => {}); // para o browser não apagar as cópias
+    if (Object.values(all).some(f => f.bytes)) navigator.storage?.persist?.().catch(() => {}); // para o browser não apagar as cópias
     return out;
   }
   async function open(entry) {
     if (!entry) return null;
-    if (entry.file) return entry.file;
+    if (entry.bytes) return new File([entry.bytes], entry.name, { type: entry.type, lastModified: entry.time });
     try { return await entry.handle.queryPermission({ mode: "read" }) === "granted" ? await entry.handle.getFile() : null; } catch { return null; }
   }
   /** { código: ficheiro } dos que ainda se conseguem abrir. */
