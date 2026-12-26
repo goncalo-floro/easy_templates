@@ -113,7 +113,12 @@ def use_tools(page, url, home):
     image = os.path.join(home, "boneco.png")
     with open(image, "wb") as file:
         file.write(b"\x89PNG\0\1")
-    ui.locator("#image").set_input_files(image)
+    page.evaluate("home => localStorage.setItem('files', home)", home)  # a última pasta usada
+    ui.locator("#image").click()
+    picker = page.locator("#picker")
+    picker.get_by_role("button", name="boneco.png").click()
+    picker.get_by_role("button", name="Usar", exact=True).click()
+    expect(ui.locator("#image-name")).to_have_text("boneco.png")
     ui.get_by_role("button", name="Criar projeto").click()
     page.get_by_label("Nome do projeto").fill("Com interface")
     page.get_by_label("Criar em").fill(home)

@@ -114,6 +114,25 @@ class InstallTest(Base):
         self.tools.remove("jogo")
         self.assertEqual((self.tools.list(), os.path.exists(os.path.join(self.source, "tool.json"))), (([], []), True))
 
+    def test_files_stay_where_they_are(self):
+        self.install()
+        put(self.dir, {"fotos/a.png": PNG, "fotos/sub/b.png": PNG, "segredo.txt": "x"})
+        path = os.path.join(self.dir, "fotos", "a.png")
+        [chosen] = self.tools.allow("jogo", [path])
+        self.assertEqual((chosen["name"], self.tools.allow("jogo", [path]), self.tools.file("jogo", chosen["file"])), ("a.png", [chosen], path))
+        self.assertNotIn(self.dir, json.dumps(chosen))
+        project = tools.create(self.tools.folder("jogo"), self.tools.get("jogo"), self.dir, "P", files={"assets/x.png": {"file": chosen["file"]}}, find=lambda c: self.tools.file("jogo", c))["path"]
+        self.assertEqual(read(project, "assets", "x.png"), PNG)
+        self.assertEqual(sorted(self.tools.near("jogo", chosen["file"], ["sub/b.png", "nada.png"])), ["sub/b.png"])
+        for bad in ("../segredo.txt", "/etc/passwd", "sub/../../segredo.txt"):
+            with self.assertRaises(TemplateError, msg=bad):
+                self.tools.near("jogo", chosen["file"], [bad])
+        os.remove(path)
+        for code in (chosen["file"], "inventado", None, path):
+            with self.assertRaises(TemplateError):
+                self.tools.file("jogo", code)
+        self.assertEqual(len(self.tools.list()[0]), 1)
+
     def test_drafts(self):
         self.install()
         self.assertEqual(self.tools.draft("jogo"), "")
@@ -212,6 +231,14 @@ class ToolServerTest(Base):
         except urllib.error.HTTPError as error:
             with error:
                 return error.code, error.headers
+
+    def test_only_chosen_files_are_served(self):
+        put(self.dir, {"a.png": PNG, "b.png": PNG})
+        [chosen] = self.server.tools.allow("jogo", [os.path.join(self.dir, "a.png")])
+        status, headers = self.get("/tools/jogo/files/" + chosen["file"])
+        self.assertEqual((status, headers["Content-Type"].split(";")[0], headers["Content-Security-Policy"][:7]), (200, "image/png", "sandbox"))
+        for bad in ("x", "b.png", "..%2f..%2fb.png", ""):
+            self.assertEqual(self.get("/tools/jogo/files/" + bad)[0], 404)
 
     def test_the_interface_is_isolated(self):
         status, headers = self.get("/tools/jogo/ui/index.html")

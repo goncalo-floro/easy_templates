@@ -40,8 +40,8 @@ def is_folder(entry):
         return False
 
 
-def browse(path):
-    """Subpastas de uma pasta, para a janela de escolher o destino."""
+def browse(path, accept=None):
+    """Subpastas de uma pasta, para a janela de escolher. Com accept, também os ficheiros com essas extensões."""
     path = os.path.abspath(os.path.expanduser(path or "~"))
     if not os.path.isdir(path):
         raise TemplateError(tr("Essa pasta não existe."))
@@ -49,10 +49,13 @@ def browse(path):
         folders = [e.name for e in os.scandir(path) if not e.name.startswith(".") and is_folder(e)]
     except OSError:
         raise TemplateError(tr("Não tenho permissão para abrir essa pasta.")) from None
+    files = []
+    if accept:
+        files = [e.name for e in os.scandir(path) if not e.name.startswith(".") and e.name.lower().endswith(tuple(accept)) and e.is_file()]
     above = os.path.dirname(path)
     drives = [f"{c}:\\" for c in string.ascii_uppercase if os.path.exists(f"{c}:\\")] if os.name == "nt" else ["/"]
     return {"path": path, "parent": above if above != path else None, "sep": os.sep,
-            "folders": sorted(folders, key=str.lower), "home": os.path.expanduser("~"), "drives": drives}
+            "folders": sorted(folders, key=str.lower), "files": sorted(files, key=str.lower), "home": os.path.expanduser("~"), "drives": drives}
 
 
 def open_folder(path):
@@ -108,6 +111,10 @@ class Handler(BaseHTTPRequestHandler):
                   f"script-src {here} 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src {here} 'unsafe-inline'; form-action 'none'; frame-ancestors {here}")
         try:
             _, _, tool_id, *inside = [urllib.parse.unquote(p) for p in path.split("/")]
+            if len(inside) == 2 and inside[0] == "files":
+                target = self.server.tools.file(tool_id, inside[1])
+                with open(target, "rb") as file:
+                    return self._send(200, file.read(tools.MAX_BYTES), TYPES.get(os.path.splitext(target)[1].lower(), "application/octet-stream"), policy)
             if len(inside) < 2 or inside[0] not in ("ui", "common", "extras", "bases"):
                 raise TemplateError("")
             root = os.path.realpath(self.server.tools.folder(tool_id))
@@ -156,7 +163,7 @@ class Handler(BaseHTTPRequestHandler):
         return {}
 
     def api_browse(self, data):
-        return browse(data.get("path"))
+        return browse(data.get("path"), [str(x) for x in data.get("accept") or []])
 
     def api_pick(self, data):
         if not self.server.pick_folder:
@@ -198,6 +205,12 @@ class Handler(BaseHTTPRequestHandler):
         self.server.tools.remove(data["id"])
         return {}
 
+    def api_tool_allow(self, data):
+        return {"files": self.server.tools.allow(data["id"], [str(p) for p in data["paths"]])}
+
+    def api_tool_near(self, data):
+        return {"files": self.server.tools.near(data["id"], data["file"], [str(p) for p in data["paths"]])}
+
     def api_tool_draft(self, data):
         return {"draft": self.server.tools.draft(data["id"])}
 
@@ -208,7 +221,8 @@ class Handler(BaseHTTPRequestHandler):
     def api_tool_create(self, data):
         tool = self.server.tools.get(data["id"])
         result = tools.create(self.server.tools.folder(data["id"]), tool, data["parent"], data["name"], data.get("description", ""),
-                              data.get("base"), data.get("options"), data.get("files"), bool(data.get("git")))
+                              data.get("base"), data.get("options"), data.get("files"), bool(data.get("git")),
+                              lambda code: self.server.tools.file(data["id"], code))
         self.server.created.add(result["path"])
         return result
 

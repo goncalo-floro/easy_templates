@@ -8,12 +8,17 @@ easytp.ready.then(({ tool }) => {
   }
 });
 
+let image = null;
+field("image").addEventListener("click", async () => {
+  [image = image] = await easytp.pick([".png"]);
+  if (image) field("image-name").textContent = image.name;
+});
+
 field("form").addEventListener("submit", event => {
   event.preventDefault();
-  const image = field("image").files[0];
   easytp.create({
     base: "simples",
     options: { message: field("message").value, notes: field("notes").checked },
-    files: image ? { "images/photo.png": image } : {}
+    files: image ? { "images/photo.png": { file: image.file } } : {}
   });
 });

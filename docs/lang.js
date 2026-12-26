@@ -243,5 +243,9 @@ const TEXTS = {
  "Começa pelo modelo": ["Start from the template", "Empieza por el modelo", "Pars du modèle", "Fang mit der Vorlage an"],
  "e depois": ["and then", "y después", "puis", "und danach"],
  "pede para entrar na lista": ["ask to join the list", "pide entrar en la lista", "demande à rejoindre la liste", "bitte um Aufnahme in die Liste"],
- "Não consegui guardar o rascunho: {what}": ["Couldn't save the draft: {what}", "No he podido guardar el borrador: {what}", "Impossible d'enregistrer le brouillon : {what}", "Entwurf konnte nicht gespeichert werden: {what}"]
+ "Não consegui guardar o rascunho: {what}": ["Couldn't save the draft: {what}", "No he podido guardar el borrador: {what}", "Impossible d'enregistrer le brouillon : {what}", "Entwurf konnte nicht gespeichert werden: {what}"],
+ "Não encontro o ficheiro {what}.": ["I can't find the file {what}.", "No encuentro el archivo {what}.", "Fichier introuvable : {what}.", "Datei nicht gefunden: {what}."],
+ "Escolher ficheiro": ["Choose a file", "Elegir archivo", "Choisir un fichier", "Datei auswählen"],
+ "Escolher ficheiros": ["Choose files", "Elegir archivos", "Choisir des fichiers", "Dateien auswählen"],
+ "Não há aqui ficheiros destes: {what}": ["No files of this kind here: {what}", "Aquí no hay archivos de este tipo: {what}", "Aucun fichier de ce type ici : {what}", "Keine Dateien dieser Art hier: {what}"]
 };

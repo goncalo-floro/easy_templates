@@ -5,6 +5,12 @@ const easytp = (() => {
     if (event.source === parent && event.data?.easytp === 1 && event.data.type === "init") resolve(event.data);
   }));
   const send = message => parent.postMessage({ easytp: 1, ...message }, "*");
+  const waiting = new Map();
+  addEventListener("message", event => {
+    if (event.source !== parent || event.data?.type !== "reply") return;
+    waiting.get(event.data.id)?.(event.data); waiting.delete(event.data.id);
+  });
+  const ask = message => new Promise(resolve => { const id = Math.random(); waiting.set(id, resolve); send({ ...message, id }); });
   send({ type: "ready" });
 
   const base64 = blob => new Promise((resolve, reject) => {
@@ -17,10 +23,16 @@ const easytp = (() => {
   /** Pede para criar o projeto. A pessoa ainda escolhe o nome e a pasta no Easy Templates. */
   async function create({ base, options = {}, files = {}, name = "" }) {
     const ready = {};
-    for (const [path, content] of Object.entries(files)) ready[path] = typeof content === "string" ? content : await base64(content instanceof Blob ? content : new Blob([content]));
+    for (const [path, content] of Object.entries(files)) ready[path] = typeof content === "string" || typeof content?.file === "string" ? content : await base64(content instanceof Blob ? content : new Blob([content]));
     send({ type: "create", base, options, files: ready, name });
   }
   /** Guarda um rascunho (um texto). Da próxima vez que se abrir a ferramenta, vem em (await easytp.ready).draft. */
   const save = draft => send({ type: "save", draft: String(draft) });
-  return { ready, create, save };
+  /** Pede ficheiros do computador, por exemplo pick([".png"], true). Vem [{ file, name }]: file é um código que podes guardar, porque o ficheiro fica onde está. */
+  const pick = async (accept, multiple = false) => (await ask({ type: "pick", accept, multiple })).files;
+  /** O endereço de um ficheiro escolhido, para o mostrar ou ler. */
+  const url = file => `../files/${file}`;
+  /** Ficheiros na mesma pasta de um que já foi escolhido: { caminho: file }. */
+  const near = async (file, paths) => (await ask({ type: "near", file, paths })).files;
+  return { ready, create, save, pick, url, near };
 })();

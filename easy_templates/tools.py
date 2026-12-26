@@ -214,6 +214,49 @@ class Tools:
             file.write(text)
         os.replace(temp, path)
 
+    # Ficheiros do computador que a pessoa escolheu para uma ferramenta. A ferramenta só vê um código, e nunca o caminho.
+    def _files(self, tool_id):
+        self.folder(tool_id)
+        path = os.path.join(self.root, tool_id + ".files")
+        try:
+            with open(path, encoding="utf-8") as file:
+                data = json.load(file)
+            return path, {k: v for k, v in data.items() if isinstance(v, str)}
+        except (OSError, ValueError, AttributeError):
+            return path, {}
+
+    def allow(self, tool_id, paths):
+        """Deixa a ferramenta ler estes ficheiros, e só estes. Guarda o caminho, não faz nenhuma cópia."""
+        where, known = self._files(tool_id)
+        codes, out = {v: k for k, v in known.items()}, []
+        for path in paths:
+            path = os.path.abspath(path)
+            if not os.path.isfile(path):
+                raise TemplateError(tr("Não encontro o ficheiro {what}.", what=os.path.basename(path)))
+            code = codes.setdefault(path, secrets.token_hex(12))
+            known[code] = path
+            out.append({"file": code, "name": os.path.basename(path)})
+        temp = where + "." + secrets.token_hex(4)
+        with open(temp, "w", encoding="utf-8") as file:
+            json.dump(known, file, ensure_ascii=False)
+        os.replace(temp, where)
+        return out
+
+    def file(self, tool_id, code):
+        path = self._files(tool_id)[1].get(code) if isinstance(code, str) else None
+        if not path or not os.path.isfile(path):
+            raise TemplateError(tr("Não encontro o ficheiro {what}.", what=os.path.basename(path or "?")))
+        return path
+
+    def near(self, tool_id, code, names):
+        """Ficheiros ao lado de um que a pessoa já escolheu, para abrir um projeto inteiro. Nunca sai dessa pasta."""
+        root, out = os.path.realpath(os.path.dirname(self.file(tool_id, code))), {}
+        for name in names:
+            path = os.path.realpath(os.path.join(root, *map(check_name, name.split("/"))))
+            if path.startswith(root + os.sep) and os.path.isfile(path):
+                out[name] = self.allow(tool_id, [path])[0]["file"]
+        return out
+
     def _allowed(self, tool):
         if tool["id"] in self.reserved:
             raise TemplateError(tr("Uma ferramenta não se pode chamar “{name}”: já é um comando.", name=tool["id"]))
@@ -322,8 +365,11 @@ def _walk(root):
     return out
 
 
-def _content(value, path):
-    """O que a interface manda: um texto, ou {"base64": "..."} para imagens e sons."""
+def _content(value, path, find):
+    """O que a interface manda: um texto, {"base64": "..."}, ou {"file": "..."} para copiar um ficheiro que a pessoa escolheu."""
+    if isinstance(value, dict) and "file" in value and find:
+        with open(find(value["file"]), "rb") as file:
+            return file.read(MAX_BYTES + 1)
     try:
         if isinstance(value, str):
             return value.encode("utf-8")
@@ -332,7 +378,7 @@ def _content(value, path):
         raise TemplateError(tr("{what}: conteúdo inválido.", what=path)) from None
 
 
-def plan(folder, tool, name, description="", base=None, options=None, files=None):
+def plan(folder, tool, name, description="", base=None, options=None, files=None, find=None):
     """{caminho: conteúdo} de tudo o que vai ser criado."""
     base = base or next(iter(tool["bases"]))
     if base not in tool["bases"]:
@@ -377,7 +423,7 @@ def plan(folder, tool, name, description="", base=None, options=None, files=None
                 pass  # não é texto: fica como está
         put(render(path, values), data)
     for path, value in files.items():
-        put(path, _content(value, path), replace=True)
+        put(path, _content(value, path, find), replace=True)
     for path in seen:  # o mesmo nome não pode ser um ficheiro e uma pasta
         pieces = path.split("/")
         for i in range(1, len(pieces)):
@@ -388,7 +434,7 @@ def plan(folder, tool, name, description="", base=None, options=None, files=None
     return out
 
 
-def create(folder, tool, parent, name, description="", base=None, options=None, files=None, git=False):
+def create(folder, tool, parent, name, description="", base=None, options=None, files=None, git=False, find=None):
     name = check_name((name or "").strip())
 
     def write(work):
@@ -397,7 +443,7 @@ def create(folder, tool, parent, name, description="", base=None, options=None, 
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with open(target, "xb") as file:
                 file.write(data)
-    contents = plan(folder, tool, name, description or "", base, options, files)
+    contents = plan(folder, tool, name, description or "", base, options, files, find)
     return build(parent, name, write, git)
 
 

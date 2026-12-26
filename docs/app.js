@@ -90,6 +90,30 @@ function openFolder(title, tree, name) {
 }
 
 // ---------- escolher uma pasta ----------
+/** Escolhe ficheiros com certas extensões. Devolve os caminhos, ou uma lista vazia. */
+function pickFiles(accept, multiple) {
+  return new Promise(resolve => {
+    let result = [], here = null;
+    const chosen = new Set(), error = el("p", { className: "error", role: "alert" }), path = el("p", { className: "path", translate: false }), list = el("div", { className: "folders" }), places = el("div", { className: "row" });
+    const use = button(tr("Usar"), () => { result = [...chosen].map(f => join(f)); picker.close(); }, "main"), join = f => here.path.endsWith(here.sep) ? here.path + f : here.path + here.sep + f;
+    const go = async where => {
+      try {
+        const r = here = await api("browse", { path: where, accept });
+        remember.set("files", r.path);
+        chosen.clear(); use.disabled = true; error.textContent = ""; path.textContent = r.path;
+        places.replaceChildren(button(tr("Pasta pessoal"), () => go(r.home)), ...r.drives.map(d => button(d, () => go(d))));
+        list.replaceChildren(...[r.parent && button(tr("Subir um nível"), () => go(r.parent)), ...r.folders.map(f => el("button", { type: "button", onclick: () => go(join(f)) }, el("span", { className: "ico dir" }), el("span", { translate: false }, f))),
+          ...r.files.map(f => { const b = el("button", { type: "button", onclick: () => { if (!multiple) for (const x of list.children) x.setAttribute("aria-pressed", "false"); if (!multiple) chosen.clear(); chosen.has(f) ? chosen.delete(f) : chosen.add(f); b.setAttribute("aria-pressed", String(chosen.has(f))); use.disabled = !chosen.size; }, ondblclick: () => { result = [join(f)]; picker.close(); } }, el("span", { className: "ico" }), el("span", { translate: false }, f)); b.setAttribute("aria-pressed", "false"); return b; }),
+          !r.files.length && el("p", { className: "soft" }, tr("Não há aqui ficheiros destes: {what}", { what: accept.join(" ") }))].filter(Boolean));
+        list.scrollTop = 0;
+      } catch (e) { if (!here && where) return go(""); error.textContent = e.message; }
+    };
+    picker.replaceChildren(el("h2", {}, multiple ? tr("Escolher ficheiros") : tr("Escolher ficheiro")), path, places, list, error, el("div", { className: "row" }, use, button(tr("Cancelar"), () => picker.close())));
+    picker.addEventListener("close", () => resolve(result), { once: true });
+    picker.showModal();
+    go(remember.get("files") || "");
+  });
+}
 async function pickFolder(start) {
   if (state.native) return (await api("pick", { path: start })).path; // janela do Windows
   return new Promise(resolve => {
@@ -422,6 +446,12 @@ function openTool(tool) {
       const m = event.data;
       if (event.source !== frame.contentWindow || m?.easytp !== 1) return;
       if (m.type === "ready") return void api("tool_draft", { id: tool.id }).then(r => r.draft, () => "").then(draft => frame.contentWindow?.postMessage({ easytp: 1, type: "init", tool, lang: I18N.lang, draft }, "*"));
+      const reply = message => frame.contentWindow?.postMessage({ easytp: 1, type: "reply", id: m.id, ...message }, "*");
+      if (m.type === "pick") return void (async () => {
+        const accept = (Array.isArray(m.accept) ? m.accept : []).filter(x => /^\.[a-z0-9]{1,8}$/.test(x)), paths = accept.length ? await pickFiles(accept, Boolean(m.multiple)) : [];
+        reply({ files: paths.length ? (await api("tool_allow", { id: tool.id, paths })).files : [] });
+      })().catch(e => reply({ files: [], error: e.message }));
+      if (m.type === "near") return void api("tool_near", { id: tool.id, file: m.file, paths: m.paths }).then(r => reply(r), e => reply({ files: {}, error: e.message }));
       if (m.type === "save") return void api("tool_save", { id: tool.id, draft: m.draft }).catch(e => toast(tr("Não consegui guardar o rascunho: {what}", { what: e.message })));
       if (m.type !== "create") return;
       request = { base: m.base, options: m.options, files: m.files };
