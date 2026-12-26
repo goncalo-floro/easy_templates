@@ -2,12 +2,10 @@
 import http.server
 import json
 import os
-import re
 import shutil
 import sys
 import tempfile
 import threading
-import urllib.parse
 import zipfile
 
 from playwright.sync_api import expect, sync_playwright
@@ -181,11 +179,6 @@ class SiteHandler(http.server.SimpleHTTPRequestHandler):
 FAKE_PICKER = """window.showDirectoryPicker = async () => {
   const root = await navigator.storage.getDirectory();
   return root.getDirectoryHandle("Os meus projetos", { create: true });
-};
-window.showOpenFilePicker = async () => { // uma ligação ao ficheiro, e não uma cópia
-  const handle = await (await navigator.storage.getDirectory()).getFileHandle("boneco.png", { create: true }), stream = await handle.createWritable();
-  await stream.write(new Uint8Array([0x89, 80, 78, 71, 0, 1])); await stream.close();
-  return [handle];
 };"""
 MAKE_PROJECTS = """async () => {
   const top = await showDirectoryPicker();
@@ -268,9 +261,6 @@ def use_site_without_folders(page, url, expected, home):
     expect(page.locator(".names li")).to_have_count(2)
 
 
-COMMIT = "a" * 40
-
-
 def use_update(page, url):
     page.route("**/api/update_check", lambda route: route.fulfill(json={"version": "1.0.0", "latest": "9.0.0", "newer": True, "page": "https://github.com/", "command": "git pull"}))
     page.goto(url)
@@ -284,100 +274,20 @@ def use_update(page, url):
     expect(page.locator("#toast")).to_contain_text("9.0.0")
 
 
-def fake_github(context, folder):
-    """O GitHub e o jsDelivr, com uma ferramenta de uma pasta daqui."""
-    files = {path: file for path, file in tools._walk(folder)}
+def fake_list(context):
+    """A lista das ferramentas aprovadas: uma com site, outra só com o repositório."""
     allow = {"Access-Control-Allow-Origin": "*"}
-
-    def api(route):
-        path = route.request.url.split("/repos/alguem/jogo/")[1]
-        route.fulfill(headers=allow, json={"sha": COMMIT} if path == "commits/HEAD" else
-                      {"truncated": False, "tree": [{"path": p, "type": "blob", "mode": "100644", "size": os.path.getsize(f)} for p, f in files.items()]})
-
-    def cdn(route):
-        path = urllib.parse.unquote(route.request.url.split("?")[0].split(f"/gh/alguem/jogo@{COMMIT}/")[1])
-        if path not in files:
-            return route.fulfill(status=404, headers=allow)
-        kind = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json"}.get(os.path.splitext(path)[1], "text/plain")
-        with open(files[path], "rb") as file:
-            route.fulfill(body=file.read(), headers={**allow, "Content-Type": kind})
-    approved = {}
-    context.route("https://raw.githubusercontent.com/**", lambda route: route.fulfill(json=approved, headers=allow))
-    context.route("https://api.github.com/**", api)
-    context.route("https://cdn.jsdelivr.net/**", cdn)
-    return approved
+    context.route("https://raw.githubusercontent.com/**", lambda route: route.fulfill(headers=allow, json={
+        "jogo": {"repo": "Alguem/easytp-jogo", "ref": "a" * 40, "name": "Jogo", "description": {"pt": "Faz um jogo", "en": "Makes a game"}},
+        "outra": {"repo": "alguem/outra", "ref": "b" * 40, "name": "Outra", "description": ""}, "má": {"repo": "javascript:x"}}))
+    context.route("https://alguem.github.io/**", lambda route: route.fulfill(status=200 if "easytp-jogo" in route.request.url else 404, headers=allow, body=""))
 
 
-def use_site_tools(page, url, home, folder, folders):
-    """Instalar, usar um ficheiro da pessoa, fechar, voltar, e criar. Tem de dar o mesmo que em Python."""
+def use_site_tools(page, url):
     page.goto(url + "#ferramentas")
-    page.get_by_label("Instalar do GitHub").fill("https://github.com/alguem/jogo")
-    page.get_by_role("button", name="Instalar").click()
-    page.get_by_role("button", name="Abrir", exact=True).click()
-    ui = page.frame_locator("iframe.tool")
-    expect(ui.locator("#message")).to_have_value("Olá!")
-    frame = next(f for f in page.frames if "tool.html" in f.url)
-    assert not any(frame.evaluate(TRY_TO_ESCAPE).values()), "no site, a interface de uma ferramenta saiu da caixa"
-    ui.locator("#message").fill('Bom "dia"')
-    ui.locator("#notes").check()
-    image = os.path.join(home, "boneco.png")
-    with open(image, "wb") as file:
-        file.write(b"\x89PNG\0\1")
-    ui.locator("#image").click()
-    picker = page.locator("#picker")
-    expect(picker.locator(".drop")).to_be_visible()
-    # Arrastar um ficheiro que não serve, e depois escolher o certo
-    page.evaluate("""() => { const data = new DataTransfer(); data.items.add(new File(["x"], "nota.txt"));
-      document.querySelector("#picker .drop").dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true })); }""")
-    expect(picker.locator(".error")).to_contain_text(".png")
-    if folders:
-        picker.get_by_role("button", name="Escolher ficheiro").click()
-    else:
-        with page.expect_file_chooser() as chooser:
-            picker.get_by_role("button", name="Escolher ficheiro").click()
-        chooser.value.set_files(image)
-    expect(ui.locator("#image-name")).to_have_text("boneco.png")
-    code = frame.evaluate("image.file")
-    assert frame.evaluate("async () => (await (await fetch(easytp.url(image.file))).arrayBuffer()).byteLength") == 6
-    # Fica guardado neste browser
-    frame.evaluate("easytp.save(JSON.stringify(image))")
-    page.wait_for_timeout(300)
-    page.goto(url + "#ferramentas")
-    page.reload()
-    page.get_by_role("button", name="Abrir", exact=True).click()
-    expect(ui.locator("#message")).to_have_value("Olá!")
-    frame = next(f for f in page.frames if "tool.html" in f.url)
-    assert frame.evaluate("async () => { const { file } = JSON.parse((await easytp.ready).draft); await easytp.refresh(); return [file, (await (await fetch(easytp.url(file))).arrayBuffer()).byteLength]; }") == [code, 6]
-    # Criar
-    ui.locator("#message").fill('Bom "dia"')
-    ui.locator("#notes").check()
-    frame.evaluate("async () => { image = JSON.parse((await easytp.ready).draft); }")
-    ui.get_by_role("button", name="Criar projeto").click()
-    page.get_by_label("Nome do projeto").fill("Ação já")
-    info = tools.read(folder)
-    made = tools.create(folder, info, os.path.join(home, "py"), "Ação já", options={"message": 'Bom "dia"', "notes": True}, files={"images/photo.png": {"file": "x"}}, find=lambda _: image)["path"]
-    expected = {}
-    for path, file_path in tools._walk(made):
-        with open(file_path, "rb") as file:
-            expected[path] = list(file.read())
-    if folders:
-        page.evaluate("async () => (await showDirectoryPicker()).removeEntry('Ação já', { recursive: true }).catch(() => {})")
-        page.get_by_role("button", name="Criar projeto").click()
-        expect(page.locator(".done")).to_contain_text("Os meus projetos/Ação já")
-        found = page.evaluate("""async () => { const out = {}, walk = async (dir, path) => { for await (const [n, h] of dir.entries())
-          h.kind === "directory" ? await walk(h, path + n + "/") : out[path + n] = [...new Uint8Array(await (await h.getFile()).arrayBuffer())]; };
-          await walk(await (await showDirectoryPicker()).getDirectoryHandle("Ação já"), ""); return out; }""")
-    else:
-        with page.expect_download() as download:
-            page.get_by_role("button", name="Descarregar .zip").click()
-        path = os.path.join(home, "ferramenta.zip")
-        download.value.save_as(path)
-        with zipfile.ZipFile(path) as file:
-            found = {n[len("Ação já/"):]: list(file.read(n)) for n in file.namelist() if not n.endswith("/")}
-    assert found == expected, (found.keys(), expected.keys())
-    page.get_by_role("button", name="Voltar às ferramentas").click()
-    page.get_by_role("button", name="Remover").click()
-    expect(page.locator("#view")).to_contain_text("Ainda não tens ferramentas")
+    expect(page.locator(".list li")).to_have_count(2)
+    expect(page.locator(".list")).to_contain_text("Faz um jogo")
+    assert [a.get_attribute("href") for a in page.locator(".list a").all()] == ["https://alguem.github.io/easytp-jogo/", "https://github.com/alguem/outra"]
 
 
 def use_site_templates(page, url):
@@ -428,7 +338,7 @@ FAKE_TRANSLATOR = """self.Translator = { availability: async () => "available", 
 def check_languages(browser, url):
     for locale, title in (("en-US", "New project"), ("es-ES", "Nuevo proyecto"), ("fr-FR", "Nouveau projet"), ("de-DE", "Neues Projekt")):
         context = browser.new_context(locale=locale)
-        context.route("https://raw.githubusercontent.com/**", lambda route: route.fulfill(json={}, headers={"Access-Control-Allow-Origin": "*"}))
+        fake_list(context)
         page = context.new_page()
         for width, height in ((320, 568), (390, 844), (1366, 768)):
             page.set_viewport_size({"width": width, "height": height})
@@ -468,37 +378,29 @@ def run_site(playwright, name):
         for folders in ([True, False] if name == "chromium" else [False]):
             with tempfile.TemporaryDirectory() as home:
                 context = browser.new_context(viewport={"width": 1366, "height": 768}, locale="pt-PT")
-                os.mkdir(os.path.join(home, "py"))
-                folder = tools.starter(home, "Exemplo")["path"]
-                approved = fake_github(context, folder)
+                fake_list(context)
                 page = context.new_page()
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
                 page.on("dialog", lambda dialog: dialog.accept())
-                page.add_init_script(FAKE_PICKER if folders else "delete window.showOpenFilePicker; delete window.showDirectoryPicker;")
+                page.add_init_script(FAKE_PICKER if folders else "delete window.showDirectoryPicker;")
                 expected = python_result(home)
                 if folders:
                     use_site_with_folders(page, url, expected)
                 else:
                     use_site_without_folders(page, url, expected, home)
                 use_site_templates(page, url)
-                use_site_tools(page, url, home, folder, folders)
-                # Uma aprovada aparece logo no site, só para abrir
-                approved["exemplo"] = {"repo": "alguem/jogo", "ref": COMMIT, "name": "Exemplo", "description": "Aprovada"}
-                for _ in range(2):  # antes e depois de já ter sido aberta
-                    page.reload()
-                    expect(page.locator("[data-tool]")).to_have_count(1)
-                    expect(page.locator("#no-tools")).to_have_count(0)
-                    page.get_by_role("button", name="Abrir", exact=True).click()
-                    expect(page.frame_locator("iframe.tool").locator("#message")).to_have_value("Olá!")
-                errors[:] = [e for e in errors if not re.search("Content.Security.Policy|Refused to|CORS|cross-origin|access control|Failed to load resource|status of 501", e, re.I)]  # as tentativas de sair da caixa
+                use_site_tools(page, url)
                 check_sizes(page, url, picker=False)
                 expect(page.locator("#visits")).to_be_hidden()  # fora do site publicado não conta
                 check_counter(page, url)
                 if os.environ.get("SHOT"):
                     page.set_viewport_size({"width": 1366, "height": 768})
+                    page.goto(url + "#ferramentas")
+                    expect(page.locator(".list li")).to_have_count(2)
                     page.screenshot(path=os.environ["SHOT"])
+                errors[:] = [e for e in errors if "404" not in e]  # a que não tem site
                 assert not errors, errors
         check_languages(browser, url)
         print(f"OK site em {name} {browser.version}, {sys.platform}", flush=True)

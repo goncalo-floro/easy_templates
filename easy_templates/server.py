@@ -16,7 +16,7 @@ from .scanner import scan
 from .store import Store
 from .tree import TemplateError, check_name
 
-STATIC = {"/app.js": "text/javascript", "/local.js": "text/javascript", "/tools.js": "text/javascript",
+STATIC = {"/app.js": "text/javascript", "/local.js": "text/javascript",
           "/lang.js": "text/javascript", "/i18n.js": "text/javascript", "/app.css": "text/css", "/icon.svg": "image/svg+xml",
           "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/manifest.webmanifest": "application/manifest+json"}
 MAX_BODY = 5_000_000

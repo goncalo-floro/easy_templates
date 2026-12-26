@@ -166,7 +166,7 @@ class LanguageTest(unittest.TestCase):
             source = f.read()
         texts = json.loads(source[source.index("{"):source.rindex("}") + 1])
         used = set()
-        for folder_name, names in (("docs", ["app.js", "local.js", "tools.js"]), ("easy_templates", os.listdir(os.path.join(ROOT, "easy_templates")))):
+        for folder_name, names in (("docs", ["app.js", "local.js"]), ("easy_templates", os.listdir(os.path.join(ROOT, "easy_templates")))):
             for name in names:
                 if name.endswith((".js", ".py")):
                     with open(os.path.join(ROOT, folder_name, name), encoding="utf-8") as f:

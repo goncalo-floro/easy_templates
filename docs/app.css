@@ -36,6 +36,8 @@ button, .btn { font: inherit; font-weight: 600; border: 1px solid var(--line); b
 button:hover { border-color: var(--soft); }
 button.main { background: var(--cabinet); border-color: var(--cabinet); color: #fff; }
 button.main:hover { filter: brightness(1.2); }
+a.button { display: inline-block; padding: .5rem .95rem; border-radius: 6px; font-weight: 600; text-decoration: none; background: var(--cabinet); color: #fff; }
+a.button:hover { filter: brightness(1.2); }
 button.plain { background: none; border-color: transparent; font-weight: 500; padding: .3rem .5rem; color: inherit; }
 button.plain:hover { text-decoration: underline; }
 button.danger { color: var(--danger); }
@@ -132,8 +134,6 @@ main:has(iframe.tool:not([hidden])) ~ footer { display: none; }
   .item { grid-template-columns: auto minmax(0, 1fr); } .item .note, .item .acts { grid-column: 2; justify-content: start; flex-wrap: wrap; }
 }
 .folders button[aria-pressed=true] { font-weight: 700; outline: 2px solid currentColor; outline-offset: -2px; }
-.drop { display: grid; justify-items: center; gap: .5rem; padding: 2rem 1rem; margin: .8rem 0; border: 2px dashed var(--line); border-radius: 10px; }
-.drop.over { background: var(--pick); border-color: currentColor; }
 main:has(iframe.tool:not([hidden])) { max-width: none; padding: .7rem 1rem 1rem; }
 iframe.tool { display: block; width: 100%; height: calc(100dvh - 8.5rem); min-height: 24rem; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
 .command { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 6px; }

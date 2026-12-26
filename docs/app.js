@@ -367,7 +367,17 @@ function scanView() {
 
 // ---------- ferramentas ----------
 let stopTool = null; // deixa de ouvir a interface anterior
+async function toolLinks() {
+  const mine = view.dataset.turn = String(Math.random()), repo = where => "https://github.com/goncalo-floro/" + where, link = (text, href, className = "") => el("a", { href, className, target: "_blank", rel: "noopener" }, text);
+  state.approved ??= (await api("tools_approved")).tools;
+  if (view.dataset.turn !== mine || location.hash !== "#ferramentas") return;
+  view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Ferramentas")), el("p", { className: "soft" }, tr("Cada uma tem o seu próprio site e cria um tipo de projeto já pronto a usar."))),
+    state.approved.length ? el("ul", { className: "list" }, state.approved.map(t => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description)), el("div", { className: "row" }, link(t.live ? tr("Abrir") : tr("Ver no GitHub"), t.page, "button")))))
+      : el("p", { className: "intro soft" }, tr("Ainda não há ferramentas na lista.")),
+    el("p", { className: "soft" }, tr("Queres fazer uma ferramenta?"), " ", link(tr("Começa pelo modelo"), repo("easytp-tool-template")), " ", tr("e depois"), " ", link(tr("pede para entrar na lista"), repo("easy-templates-tools/issues/new?template=ferramenta.yml")), "."));
+}
 async function toolsView() {
+  if (web) return toolLinks();
   const mine = view.dataset.turn = String(Math.random());
   const { tools, warnings } = await api("tools");
   if (view.dataset.turn !== mine || location.hash !== "#ferramentas") return;
@@ -384,77 +394,21 @@ async function toolsView() {
       if (confirm(tr("“{repo}” não está na lista de ferramentas aprovadas. Os projetos que ela cria têm código de quem a fez. Confias nessa pessoa?", { repo: r.ask }))) await install(id, true);
     } catch (e) { error.textContent = e.message; }
   };
-  const row = (t, ...buttons) => el("li", { "data-tool": t.id }, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
+  const row = (t, ...buttons) => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
   const drawOthers = () => {
-    // No site não há nada para instalar: as aprovadas estão sempre lá, na versão que foi aprovada.
-    const left = (state.approved || []).filter(t => web || !tools.some(x => x.id === t.id));
-    if (web && left.length) for (const item of view.querySelectorAll("[data-tool]")) if (left.some(t => t.id === item.dataset.tool)) item.remove();
-    if (web && left.length) $("#no-tools")?.remove();
-    others.replaceChildren(...left.length ? [!web && el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list" }, left.map(t => row(t, web ? button(tr("Abrir"), attempt(async () => openTool(await api("tool_install", { what: t.id }))), "main") : button(tr("Instalar"), () => install(t.id)))))].filter(Boolean) : []);
+    const left = (state.approved || []).filter(t => !tools.some(x => x.id === t.id));
+    others.replaceChildren(...left.length ? [el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list" }, left.map(t => row(t, button(tr("Instalar"), () => install(t.id)))))] : []);
   };
   view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Ferramentas")), el("p", { className: "soft" }, tr("Cada ferramenta tem a sua interface e cria um tipo de projeto já pronto a usar."))),
     tools.length ? el("ul", { className: "list" }, tools.map(t => row(t, button(tr("Abrir"), () => openTool(t), "main"), button(tr("Remover"), attempt(async () => {
       if (!confirm(tr("Remover “{name}”? Os projetos já criados não mudam.", { name: t.name }))) return;
       await api("tool_remove", { id: t.id });
       await again(tr("“{name}” removida", { name: t.name }));
-    }), "plain danger")))) : el("p", { className: "intro soft", id: "no-tools" }, tr("Ainda não tens ferramentas instaladas.")),
+    }), "plain danger")))) : el("p", { className: "intro soft" }, tr("Ainda não tens ferramentas instaladas.")),
     others, el("form", { className: "scan", onsubmit: e => { e.preventDefault(); install(what.value); } }, el("label", { className: "field" }, tr("Instalar do GitHub"), what), error, el("div", { className: "row" }, el("button", {}, tr("Instalar")))),
     el("p", { className: "soft" }, tr("Queres fazer uma ferramenta?"), " ", link(tr("Começa pelo modelo"), "easytp-tool-template"), " ", tr("e depois"), " ", link(tr("pede para entrar na lista"), "easy-templates-tools/issues/new?template=ferramenta.yml"), "."));
   drawOthers();
   if (!state.approved) api("tools_approved").then(r => { state.approved = r.tools; drawOthers(); }, () => {}); // sem internet, ou sem lista: não aparece
-}
-
-// No site, os ficheiros escolhem-se na janela do browser ou arrastam-se para aqui.
-function webPick(accept, multiple) {
-  return new Promise(resolve => {
-    let result = [];
-    const fits = name => accept.some(x => name.toLowerCase().endsWith(x)), error = el("p", { className: "error", role: "alert" });
-    const use = items => {
-      result = items.filter(i => fits((i.handle ?? i.file).name)).slice(0, multiple ? 300 : 1);
-      result.length ? picker.close() : error.textContent = tr("Não há aqui ficheiros destes: {what}", { what: accept.join(" ") });
-    };
-    const input = el("input", { type: "file", hidden: true, accept: accept.join(","), multiple, onchange: () => { if (input.files.length) use([...input.files].map(file => ({ file }))); } });
-    const choose = button(multiple ? tr("Escolher ficheiros") : tr("Escolher ficheiro"), async () => {
-      if (!("showOpenFilePicker" in window)) return input.click();
-      try { use((await showOpenFilePicker({ id: "ficheiros", multiple, excludeAcceptAllOption: true, types: [{ accept: { "application/octet-stream": accept } }] })).map(handle => ({ handle }))); }
-      catch (e) { if (e.name !== "AbortError") input.click(); }
-    }, "main");
-    // Uma pasta também serve: apanha o que lá estiver dentro.
-    const fromHandle = async handle => {
-      if (handle.kind === "file") return [{ handle }];
-      const out = [];
-      for await (const child of handle.values()) if (out.length < 3000) out.push(...await fromHandle(child));
-      return out;
-    };
-    const fromEntry = async entry => {
-      if (entry.isFile) return [{ file: await new Promise((ok, no) => entry.file(ok, no)) }];
-      const reader = entry.createReader(), out = [];
-      for (let some; (some = await new Promise((ok, no) => reader.readEntries(ok, no))).length && out.length < 3000;) for (const e of some) out.push(...await fromEntry(e));
-      return out;
-    };
-    const drop = el("div", { className: "drop", ondragover: e => { e.preventDefault(); drop.classList.add("over"); }, ondragleave: () => drop.classList.remove("over"), ondrop: async e => {
-      e.preventDefault(); drop.classList.remove("over");
-      const reads = [...e.dataTransfer.items].filter(i => i.kind === "file").map(i => { // tem de se pedir tudo já, antes de esperar
-        const file = i.getAsFile(), entry = i.webkitGetAsEntry?.(), plain = () => entry?.isDirectory ? fromEntry(entry) : [{ file }];
-        return "showOpenFilePicker" in window && i.getAsFileSystemHandle ? i.getAsFileSystemHandle().then(fromHandle).catch(plain) : plain();
-      });
-      try { use((await Promise.all(reads)).flat()); } catch (x) { error.textContent = x.message; }
-    } }, el("strong", {}, tr("Arrasta para aqui")), el("span", { className: "soft" }, tr("ficheiros ou uma pasta")), choose, input);
-    picker.replaceChildren(el("h2", {}, multiple ? tr("Escolher ficheiros") : tr("Escolher ficheiro")), drop, el("p", { className: "soft small" }, tr("Os ficheiros não saem do teu computador.")), error, el("div", { className: "row" }, button(tr("Cancelar"), () => picker.close())));
-    picker.addEventListener("close", () => resolve(result), { once: true });
-    picker.showModal();
-  });
-}
-/** Os ficheiros de que o rascunho precisa. O browser pode querer que a pessoa os volte a autorizar. */
-async function webFiles(tool, draft) {
-  const codes = await SiteTools.mentioned(tool.id, draft), locked = await SiteTools.locked(tool.id, codes);
-  if (locked.length) await new Promise(resolve => {
-    picker.replaceChildren(el("h2", {}, tr("Voltar a usar os teus ficheiros?")), el("p", {}, tr("Este trabalho usa ficheiros do teu computador. O browser precisa que os autorizes outra vez.")),
-      el("div", { className: "row" }, button(tr("Autorizar"), async () => { for (const handle of locked) try { await handle.requestPermission({ mode: "read" }); } catch { break; } picker.close(); }, "main"), button(tr("Agora não"), () => picker.close())));
-    picker.addEventListener("close", resolve, { once: true });
-    picker.showModal();
-  });
-  return SiteTools.files(tool.id, codes);
 }
 
 function openTool(tool) {
@@ -463,7 +417,7 @@ function openTool(tool) {
   const error = el("p", { className: "error", role: "alert" }), done = el("div");
   const name = el("input", { type: "text", placeholder: tr("O meu projeto"), maxLength: 120, autocomplete: "off", required: true });
   const parent = el("input", { type: "text", value: remember.get("parent"), placeholder: tr("Pasta onde guardas os projetos"), autocomplete: "off", spellcheck: false });
-  const git = el("input", { type: "checkbox" }), asZip = web && !Local.canPick, submit = el("button", { className: "main" }, asZip ? tr("Descarregar .zip") : tr("Criar projeto"));
+  const git = el("input", { type: "checkbox" }), submit = el("button", { className: "main" }, tr("Criar projeto"));
   const back = button(tr("Voltar às ferramentas"), () => { stopTool?.(); toolsView(); }, "plain");
   const head = el("div", { className: "head" }, el("h1", {}, tool.name), back);
   let request = { options: {} };
@@ -484,33 +438,29 @@ function openTool(tool) {
     try {
       const r = await api("tool_create", { ...request, ...(!tool.ui && { base: base.value }), id: tool.id, name: name.value, parent: parent.value, git: git.checked });
       remember.set("parent", parent.value.trim());
-      done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, r.zip ? tr("Projeto descarregado") : tr("Projeto criado")), el("span", {}, r.path), r.warning && el("span", {}, r.warning),
-        !web && el("div", {}, button(tr("Abrir pasta"), attempt(() => api("open", { path: r.path }))))));
+      done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, tr("Projeto criado")), el("span", {}, r.path), r.warning && el("span", {}, r.warning),
+        el("div", {}, button(tr("Abrir pasta"), attempt(() => api("open", { path: r.path }))))));
       done.scrollIntoView({ block: "nearest" });
     } catch (e) { error.textContent = e.message; }
     submit.disabled = false;
   } }, !tool.ui && Object.keys(tool.bases).length > 1 && el("label", { className: "field" }, tr("Base"), base), fields,
-  el("label", { className: "field" }, tr("Nome do projeto"), name),
-  asZip ? el("p", { className: "soft" }, tr("Este browser não deixa um site criar pastas, por isso o projeto vem num .zip. No Chrome ou no Edge do computador é criado diretamente na tua pasta."))
-    : web ? webFolder(tr("Criar em"), () => { error.textContent = ""; }) : folderField(tr("Criar em"), parent, () => {}),
-  !web && el("label", { className: "check" }, git, tr("Iniciar repositório Git")), error,
+  el("label", { className: "field" }, tr("Nome do projeto"), name), folderField(tr("Criar em"), parent, () => {}),
+  el("label", { className: "check" }, git, tr("Iniciar repositório Git")), error,
   el("div", { className: "row" }, submit, tool.ui && button(tr("Voltar atrás"), () => { form.hidden = true; frame.hidden = false; }, "plain")), done);
 
   // Isolada: sem allow-same-origin, a interface não vê esta página nem consegue fazer pedidos à app.
-  const frame = tool.ui && el("iframe", { className: "tool", title: tool.name, sandbox: "allow-scripts allow-forms allow-pointer-lock", src: web ? tool.page : `/tools/${tool.id}/ui/index.html` });
+  const frame = tool.ui && el("iframe", { className: "tool", title: tool.name, sandbox: "allow-scripts allow-forms allow-pointer-lock", src: `/tools/${tool.id}/ui/index.html` });
   if (frame) {
     const listen = event => {
       const m = event.data;
       if (event.source !== frame.contentWindow || m?.easytp !== 1) return;
-      if (m.type === "ready") return void api("tool_draft", { id: tool.id }).then(r => r.draft, () => "").then(async draft => frame.contentWindow?.postMessage({ easytp: 1, type: "init", tool, lang: I18N.lang, draft, ...(web && { files: await webFiles(tool, draft) }) }, "*"));
-      if (m.type === "failed") return toast(tr("Não consegui descarregar: {what}", { what: String(m.error) }));
+      if (m.type === "ready") return void api("tool_draft", { id: tool.id }).then(r => r.draft, () => "").then(draft => frame.contentWindow?.postMessage({ easytp: 1, type: "init", tool, lang: I18N.lang, draft }, "*"));
       const reply = message => frame.contentWindow?.postMessage({ easytp: 1, type: "reply", id: m.id, ...message }, "*");
       if (m.type === "pick") return void (async () => {
-        const accept = (Array.isArray(m.accept) ? m.accept : []).filter(x => /^\.[a-z0-9]{1,8}$/.test(x)), paths = accept.length ? await (web ? webPick : pickFiles)(accept, Boolean(m.multiple)) : [];
-        reply({ files: web ? await SiteTools.allow(tool.id, paths) : paths.length ? (await api("tool_allow", { id: tool.id, paths })).files : [] });
+        const accept = (Array.isArray(m.accept) ? m.accept : []).filter(x => /^\.[a-z0-9]{1,8}$/.test(x)), paths = accept.length ? await pickFiles(accept, Boolean(m.multiple)) : [];
+        reply({ files: paths.length ? (await api("tool_allow", { id: tool.id, paths })).files : [] });
       })().catch(e => reply({ files: [], error: e.message }));
-      if (m.type === "refresh") return void (web ? SiteTools.files(tool.id, [].concat(m.files)) : Promise.resolve({})).then(files => reply({ files }));
-      if (m.type === "near") return void (web ? Promise.resolve({ files: {} }) : api("tool_near", { id: tool.id, file: m.file, paths: m.paths })).then(r => reply(r), e => reply({ files: {}, error: e.message }));
+      if (m.type === "near") return void api("tool_near", { id: tool.id, file: m.file, paths: m.paths }).then(r => reply(r), e => reply({ files: {}, error: e.message }));
       if (m.type === "save") return void api("tool_save", { id: tool.id, draft: m.draft }).catch(e => toast(tr("Não consegui guardar o rascunho: {what}", { what: e.message })));
       if (m.type !== "create") return;
       request = { base: m.base, options: m.options, files: m.files };
@@ -563,7 +513,7 @@ const views = { novo: newView, creator: creatorView, meus: mineView, ferramentas
 const markPage = page => { for (const a of document.querySelectorAll("nav a")) a.hash === "#" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); };
 async function render() {
   const wanted = /^#ferramenta-([a-z0-9-]+)$/.exec(location.hash)?.[1];
-  if (wanted) {
+  if (wanted && !web) {
     history.replaceState(null, "", "#ferramentas");
     const tool = (await api("tools")).tools.find(t => t.id === wanted);
     if (tool) { markPage("ferramentas"); return openTool(tool); }

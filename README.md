@@ -62,9 +62,7 @@ Aparece na tua língua: português, inglês, espanhol, francês ou alemão.
 <details>
 <summary><b>Ferramentas: projetos já feitos, com interface própria</b></summary>
 
-Uma ferramenta cria um tipo de projeto pronto a usar. Cada uma decide as pastas e o que lá vai dentro. Existem no site, na app e no terminal.
-
-No site, arrastas ou escolhes os teus ficheiros. No Chrome e no Edge do computador guarda-se só a ligação a eles. Nos outros browsers isso não dá, e fica uma cópia guardada nesse browser. Em ambos os casos, só vão para o projeto quando o crias, e nunca saem do teu computador.
+Uma ferramenta cria um tipo de projeto pronto a usar. Cada uma decide as pastas e o que lá vai dentro. Na app e no terminal, instalam-se. No site, cada uma abre na sua própria página, como o [platformer](https://goncalo-floro.github.io/easytp-platformer/).
 
 ```bash
 easytp install utilizador/repositorio   # instala do GitHub

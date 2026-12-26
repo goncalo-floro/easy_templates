@@ -248,14 +248,6 @@ const TEXTS = {
  "Escolher ficheiro": ["Choose a file", "Elegir archivo", "Choisir un fichier", "Datei auswählen"],
  "Escolher ficheiros": ["Choose files", "Elegir archivos", "Choisir des fichiers", "Dateien auswählen"],
  "Não há aqui ficheiros destes: {what}": ["No files of this kind here: {what}", "Aquí no hay archivos de este tipo: {what}", "Aucun fichier de ce type ici : {what}", "Keine Dateien dieser Art hier: {what}"],
- "O GitHub só responde a alguns pedidos por hora. Tenta daqui a um bocado.": ["GitHub only answers a few requests per hour. Try again in a while.", "GitHub solo responde a unas pocas peticiones por hora. Inténtalo dentro de un rato.", "GitHub ne répond qu'à quelques demandes par heure. Réessaie dans un moment.", "GitHub beantwortet nur wenige Anfragen pro Stunde. Versuch es später noch einmal."],
- "Escreve o nome de uma ferramenta, ou utilizador/repositório.": ["Type the name of a tool, or user/repository.", "Escribe el nombre de una herramienta, o usuario/repositorio.", "Écris le nom d'un outil, ou utilisateur/dépôt.", "Gib den Namen eines Werkzeugs oder Benutzer/Repository ein."],
- "Arrasta para aqui": ["Drag here", "Arrastra aquí", "Glisse ici", "Hierher ziehen"],
- "ficheiros ou uma pasta": ["files or a folder", "archivos o una carpeta", "des fichiers ou un dossier", "Dateien oder einen Ordner"],
- "Os ficheiros não saem do teu computador.": ["Your files never leave your computer.", "Los archivos no salen de tu ordenador.", "Tes fichiers ne quittent pas ton ordinateur.", "Deine Dateien verlassen deinen Computer nicht."],
- "Voltar a usar os teus ficheiros?": ["Use your files again?", "¿Volver a usar tus archivos?", "Réutiliser tes fichiers ?", "Deine Dateien wieder verwenden?"],
- "Este trabalho usa ficheiros do teu computador. O browser precisa que os autorizes outra vez.": ["This work uses files from your computer. The browser needs you to allow them again.", "Este trabajo usa archivos de tu ordenador. El navegador necesita que los autorices otra vez.", "Ce travail utilise des fichiers de ton ordinateur. Le navigateur a besoin que tu les autorises à nouveau.", "Diese Arbeit nutzt Dateien von deinem Computer. Der Browser braucht erneut deine Erlaubnis."],
- "Autorizar": ["Allow", "Autorizar", "Autoriser", "Erlauben"],
  "Agora não": ["Not now", "Ahora no", "Pas maintenant", "Nicht jetzt"],
  "Não consegui ver se há uma versão nova.": ["I couldn't check for a new version.", "No pude comprobar si hay una versión nueva.", "Impossible de vérifier s'il y a une nouvelle version.", "Ich konnte nicht nach einer neuen Version suchen."],
  "Já tens a versão mais recente.": ["You already have the latest version.", "Ya tienes la versión más reciente.", "Tu as déjà la dernière version.", "Du hast bereits die neueste Version."],
@@ -269,5 +261,8 @@ const TEXTS = {
  "Os teus templates, ferramentas e rascunhos ficam como estão.": ["Your templates, tools and drafts stay as they are.", "Tus plantillas, herramientas y borradores se quedan como están.", "Tes modèles, outils et brouillons restent tels quels.", "Deine Vorlagen, Werkzeuge und Entwürfe bleiben, wie sie sind."],
  "Atualizar e reiniciar": ["Update and restart", "Actualizar y reiniciar", "Mettre à jour et redémarrer", "Aktualisieren und neu starten"],
  "A descarregar…": ["Downloading…", "Descargando…", "Téléchargement…", "Wird heruntergeladen…"],
- "A reiniciar…": ["Restarting…", "Reiniciando…", "Redémarrage…", "Neustart…"]
+ "A reiniciar…": ["Restarting…", "Reiniciando…", "Redémarrage…", "Neustart…"],
+ "Cada uma tem o seu próprio site e cria um tipo de projeto já pronto a usar.": ["Each one has its own site and creates one kind of ready-to-use project.", "Cada una tiene su propio sitio y crea un tipo de proyecto listo para usar.", "Chacun a son propre site et crée un type de projet prêt à l'emploi.", "Jedes hat seine eigene Seite und erstellt eine Art fertiges Projekt."],
+ "Ver no GitHub": ["View on GitHub", "Ver en GitHub", "Voir sur GitHub", "Auf GitHub ansehen"],
+ "Ainda não há ferramentas na lista.": ["There are no tools on the list yet.", "Todavía no hay herramientas en la lista.", "Il n'y a pas encore d'outils dans la liste.", "Es gibt noch keine Werkzeuge in der Liste."]
 };
