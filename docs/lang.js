@@ -270,5 +270,10 @@ const TEXTS = {
  "Instalada": ["Installed", "Instalada", "Installé", "Installiert"],
  "Em dia ({v})": ["Up to date ({v})", "Al día ({v})", "À jour ({v})", "Aktuell ({v})"],
  "Atualizar para a {v}": ["Update to {v}", "Actualizar a la {v}", "Mettre à jour vers {v}", "Auf {v} aktualisieren"],
- "“{name}” atualizada": ["“{name}” updated", "“{name}” actualizada", "« {name} » mis à jour", "„{name}“ aktualisiert"]
+ "“{name}” atualizada": ["“{name}” updated", "“{name}” actualizada", "« {name} » mis à jour", "„{name}“ aktualisiert"],
+ "e mais {n}": ["and {n} more", "y {n} más", "et {n} de plus", "und {n} weitere"],
+ "Procurar template": ["Search templates", "Buscar plantilla", "Chercher un modèle", "Vorlage suchen"],
+ "Nenhum template com isso.": ["No template matches that.", "Ninguna plantilla con eso.", "Aucun modèle ne correspond.", "Keine passende Vorlage."],
+ "Um exemplo": ["An example", "Un ejemplo", "Un exemple", "Ein Beispiel"],
+ "Por exemplo, destes três projetos sai este template:": ["For example, these three projects give this template:", "Por ejemplo, de estos tres proyectos sale esta plantilla:", "Par exemple, ces trois projets donnent ce modèle :", "Zum Beispiel ergibt sich aus diesen drei Projekten diese Vorlage:"]
 };

@@ -84,9 +84,17 @@ function treeView(nodes, name = x => x) {
     return el("li", {}, row, hidden, note, children);
   }));
 }
-function openFolder(title, tree, name) {
-  return el("section", { className: "open", "aria-label": tr("Estrutura") }, el("div", { className: "tab" }, title),
-    el("div", { className: "body" }, tree.length ? treeView(tree, name) : el("p", { className: "soft" }, tr("Este template ainda não tem pastas."))));
+function openFolder(title, tree, name, color = "") {
+  return el("section", { className: "open " + color, "aria-label": tr("Estrutura") }, el("div", { className: "tab" }, title),
+    el("div", { className: "body" }, tree.length ? treeView(tree, name) : el("p", { className: "soft" }, tr("Este template ainda não tem pastas.")), tree.length > 0 && el("p", { className: "sum" }, count(tree))));
+}
+
+// Cada template tem sempre a mesma cor de pasta, tirada do nome dele.
+const tint = t => "tint" + [...(t?.id || t?.name || "")].reduce((sum, c) => (sum * 8 + c.charCodeAt(0)) % 1009, 29) % 5;
+/** As primeiras linhas de um template, para o reconhecer de relance. */
+function glimpse(tree, limit = 5) {
+  const nodes = [...tree].sort((a, b) => (a.type === "file") - (b.type === "file")), rest = nodes.length - limit;
+  return el("div", { className: "glimpse", "aria-hidden": "true" }, nodes.slice(0, rest === 1 ? limit + 1 : limit).map(n => el("span", { translate: false }, el("span", { className: "ico " + n.type }), n.name)), rest > 1 && el("span", { className: "soft" }, tr("e mais {n}", { n: rest })));
 }
 
 // ---------- escolher uma pasta ----------
@@ -185,15 +193,19 @@ function newView() {
     const t = chosen(), title = name.value.trim() || tr("O meu projeto");
     if (!t) return;
     info.replaceChildren(el("h1", {}, t.name), el("p", { className: "soft" }, t.description));
-    preview.replaceChildren(openFolder(title, t.tree, text => fillName(text, title, description.value)));
+    preview.replaceChildren(openFolder(title, t.tree, text => fillName(text, title, description.value), tint(t)));
   };
+  const plain = text => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const search = el("input", { type: "search", placeholder: tr("Procurar template"), "aria-label": tr("Procurar template"), oninput: () => drawList(), onkeydown: e => { if (e.key === "Enter") e.preventDefault(); } });
   const drawList = () => {
+    const words = plain(search.value).split(/\s+/).filter(Boolean);
     const section = (title, source) => {
-      const items = state.templates.filter(t => t.source === source);
+      const items = state.templates.filter(t => t.source === source && words.every(w => plain([t.name, t.description, ...t.tags].join(" ")).includes(w)));
       return items.length ? [el("h2", {}, title), ...items.map(t => el("button", { type: "button", "aria-pressed": String(keyOf(t) === state.chosen),
-        onclick: () => { state.chosen = keyOf(t); drawList(); update(); $("[aria-pressed=true]", list).focus(); } }, t.name))] : [];
+        onclick: () => { state.chosen = keyOf(t); drawList(); update(); $("[aria-pressed=true]", list).focus(); } }, el("span", { className: "ico dir " + tint(t) }), t.name))] : [];
     };
-    list.replaceChildren(...section("myTemplates", "mine"), ...section(tr("Gerais"), "general"));
+    const found = [...section("myTemplates", "mine"), ...section(tr("Gerais"), "general")];
+    list.replaceChildren(...found.length ? found : [el("p", { className: "soft" }, tr("Nenhum template com isso."))]);
   };
   for (const field of [name, description, parent, gitkeep, git]) field.addEventListener("input", () => { error.textContent = ""; update(); });
 
@@ -213,8 +225,8 @@ function newView() {
     submit.disabled = false;
   };
   drawList(); update();
-  view.replaceChildren(el("div", { className: "new" }, list,
-    el("form", { onsubmit: create }, info,
+  view.replaceChildren(el("div", { className: "new" }, el("div", { className: "side" }, state.templates.length > 6 && search, list),
+    el("form", { className: "sheet", onsubmit: create }, info,
       el("label", { className: "field" }, tr("Nome do projeto"), name), el("label", { className: "field" }, tr("Descrição"), description),
       asZip ? el("p", { className: "soft" }, tr("Este browser não deixa um site criar pastas, por isso o projeto vem num .zip. No Chrome ou no Edge do computador é criado diretamente na tua pasta."))
         : web ? webFolder(tr("Criar em"), () => { error.textContent = ""; }) : folderField(tr("Criar em"), parent, update),
@@ -288,7 +300,7 @@ function creatorView() {
   draw();
   view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, state.draftId ? tr("Editar template") : tr("Criar um template")),
     el("p", { className: "soft" }, tr("Monta as pastas uma vez e reutiliza-as em todos os projetos. Enter num nome cria outro ao lado. Carrega no ícone de uma pasta para a fechar ou abrir."))),
-  el("div", { className: "creator" }, el("form", { onsubmit: e => { e.preventDefault(); save(); } },
+  el("div", { className: "creator" }, el("form", { className: "sheet", onsubmit: e => { e.preventDefault(); save(); } },
     el("label", { className: "field" }, tr("Nome"), name), el("label", { className: "field" }, tr("Descrição"), description), el("label", { className: "field" }, tr("Etiquetas, separadas por vírgulas"), tags), error,
     el("div", { className: "row" }, el("button", { className: "main" }, tr("Guardar template")), button(tr("Começar de novo"), () => {
       if (state.dirty && !confirm(tr("Descartar o que tens aqui?"))) return;
@@ -296,7 +308,7 @@ function creatorView() {
     })),
     el("div", { className: "vars" }, el("h3", {}, tr("Preenchido ao criar o projeto")), el("p", { className: "soft small" }, tr("Usa em nomes e no conteúdo dos ficheiros.")),
       el("dl", {}, [["{{nome}}", tr("Nome do projeto")], ["{{slug}}", tr("Nome sem espaços nem acentos")], ["{{descricao}}", tr("Descrição do projeto")], ["{{data}}", tr("Data de hoje")], ["{{ano}}", tr("Ano atual")]].flatMap(([k, v]) => [el("dt", { translate: false }, k), el("dd", {}, v)])))),
-  el("section", { className: "open", "aria-label": tr("Estrutura do template") }, tab, editor)));
+  el("section", { className: "open " + (state.draftId ? tint({ id: state.draftId }) : ""), "aria-label": tr("Estrutura do template") }, tab, el("div", { className: "body" }, editor))));
 }
 
 // ---------- myTemplates ----------
@@ -318,7 +330,7 @@ function mineView() {
     const saved = await api("save", { template: data });
     await reload(tr("“{name}” importado", { name: saved.name }));
   }) });
-  const item = t => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), el("p", { className: "small soft" }, count(t.tree)),
+  const item = t => el("li", { className: tint(t) }, el("div", { className: "card" }, el("h2", {}, t.name), el("p", {}, t.description), glimpse(t.tree), el("p", { className: "small soft" }, count(t.tree)),
     t.tags.length > 0 && el("div", { className: "tags" }, t.tags.map(x => el("span", {}, x)))),
   el("div", { className: "row" }, button(tr("Usar"), () => { state.chosen = keyOf(t); location.hash = "novo"; }, "main"),
     t.source === "mine" ? [button(tr("Editar"), () => edit(t, t.id)), button(tr("Duplicar"), copy(t), "plain"), button(tr("Exportar"), () => exportTemplate(t), "plain"),
@@ -331,8 +343,8 @@ function mineView() {
   const mine = state.templates.filter(t => t.source === "mine"), general = state.templates.filter(t => t.source === "general");
   view.replaceChildren(...[el("div", { className: "head" }, el("h1", {}, "myTemplates"), el("div", { className: "row" }, button(tr("Importar"), () => file.click()), file, button(tr("Criar template"), () => edit(blank())))),
     web && el("p", { className: "intro soft" }, tr("Ficam guardados neste browser. Exporta os que quiseres ter noutro computador ou partilhar.")),
-    mine.length ? el("ul", { className: "list" }, mine.map(item)) : el("p", { className: "intro soft" }, tr("Ainda não tens templates. Cria um, ou copia um dos gerais aqui em baixo.")),
-    el("div", { className: "head" }, el("h1", {}, tr("Gerais"))), el("ul", { className: "list" }, general.map(item))].filter(Boolean));
+    mine.length ? el("ul", { className: "list folders-grid" }, mine.map(item)) : el("p", { className: "intro soft" }, tr("Ainda não tens templates. Cria um, ou copia um dos gerais aqui em baixo.")),
+    el("div", { className: "head" }, el("h1", {}, tr("Gerais"))), el("ul", { className: "list folders-grid" }, general.map(item))].filter(Boolean));
 }
 
 // ---------- detetar ----------
@@ -341,7 +353,9 @@ function scanView() {
   const path = el("input", { type: "text", value: state.scanPath, autocomplete: "off", spellcheck: false, oninput: e => { state.scanPath = e.target.value; } });
   const error = el("p", { className: "error", role: "alert" }), results = el("div");
   const draw = () => {
-    if (!state.groups) return results.replaceChildren();
+    if (!state.groups) return results.replaceChildren(el("section", { className: "sample", "aria-label": tr("Um exemplo") }, el("p", { className: "soft" }, tr("Por exemplo, destes três projetos sai este template:")),
+      el("div", {}, el("div", { className: "stack" }, [["jogo-da-cobra", 1], ["labirinto", 3], ["naves", 4]].map(([name, color]) => el("div", { className: "mini tint" + color, translate: false }, name))),
+        openFolder(tr("O que têm em comum"), [{ type: "dir", name: "assets", note: "", children: [] }, { type: "dir", name: "src", note: "", children: [] }, { type: "file", name: "README.md", note: "", content: "" }]))));
     const similar = state.groups.filter(g => g.projects.length > 1), alone = state.groups.filter(g => g.projects.length === 1);
     results.replaceChildren(...[
       !state.groups.length && el("p", {}, tr("Não encontrei projetos nessa pasta. Escolhe a pasta que contém os teus projetos.")),
@@ -358,7 +372,7 @@ function scanView() {
     draw();
   };
   view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Detetar projetos parecidos")), el("p", { className: "soft" }, tr("Indica a pasta onde guardas os projetos. A app junta os que têm a mesma organização e propõe um template. Só lê nomes de pastas e ficheiros, nunca o conteúdo.") + (web ? " " + tr("Os nomes não saem do teu computador.") : ""))),
-    el("form", { className: "scan", onsubmit: e => { e.preventDefault(); run(false); } }, web ? (Local.canPick ? webFolder(tr("Pasta"), () => run(false)) : filesFolder(() => run(false))) : folderField(tr("Pasta"), path, p => { state.scanPath = p; }), error,
+    el("form", { className: "scan sheet", onsubmit: e => { e.preventDefault(); run(false); } }, web ? (Local.canPick ? webFolder(tr("Pasta"), () => run(false)) : filesFolder(() => run(false))) : folderField(tr("Pasta"), path, p => { state.scanPath = p; }), error,
       el("div", { className: "row" }, el("button", { className: "main" }, tr("Comparar projetos")), button(tr("Usar esta pasta como modelo"), () => run(true)))), results);
   draw();
   // Se a pasta já está autorizada, compara logo, sem pedir nada.
@@ -372,7 +386,7 @@ async function toolLinks() {
   state.approved ??= (await api("tools_approved")).tools;
   if (view.dataset.turn !== mine || location.hash !== "#ferramentas") return;
   view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Ferramentas")), el("p", { className: "soft" }, tr("Cada uma tem o seu próprio site e cria um tipo de projeto já pronto a usar."))),
-    state.approved.length ? el("ul", { className: "list" }, state.approved.map(t => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description)), el("div", { className: "row" }, link(t.live ? tr("Abrir") : tr("Ver no GitHub"), t.page, "button")))))
+    state.approved.length ? el("ul", { className: "list drawers" }, state.approved.map(t => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description)), el("div", { className: "row" }, link(t.live ? tr("Abrir") : tr("Ver no GitHub"), t.page, "button")))))
       : el("p", { className: "intro soft" }, tr("Ainda não há ferramentas na lista.")),
     el("p", { className: "soft" }, tr("Queres fazer uma ferramenta?"), " ", link(tr("Começa pelo modelo"), repo("easytp-tool-template")), " ", tr("e depois"), " ", link(tr("pede para entrar na lista"), repo("easy-templates-tools/issues/new?template=ferramenta.yml")), "."));
 }
@@ -397,15 +411,15 @@ async function toolsView() {
   const row = (t, ...buttons) => el("li", { id: "tool-" + t.id }, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
   const drawOthers = () => {
     const left = (state.approved || []).filter(t => !tools.some(x => x.id === t.id));
-    others.replaceChildren(...left.length ? [el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list" }, left.map(t => row(t, button(tr("Instalar"), () => install(t.id)))))] : []);
+    others.replaceChildren(...left.length ? [el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list drawers" }, left.map(t => row(t, button(tr("Instalar"), () => install(t.id)))))] : []);
   };
   view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Ferramentas")), el("p", { className: "soft" }, tr("Cada ferramenta tem a sua interface e cria um tipo de projeto já pronto a usar."))),
-    tools.length ? el("ul", { className: "list" }, tools.map(t => row(t, button(tr("Abrir"), () => openTool(t), "main"), button(tr("Remover"), attempt(async () => {
+    tools.length ? el("ul", { className: "list drawers" }, tools.map(t => row(t, button(tr("Abrir"), () => openTool(t), "main"), button(tr("Remover"), attempt(async () => {
       if (!confirm(tr("Remover “{name}”? Os projetos já criados não mudam.", { name: t.name }))) return;
       await api("tool_remove", { id: t.id });
       await again(tr("“{name}” removida", { name: t.name }));
     }), "plain danger")))) : el("p", { className: "intro soft" }, tr("Ainda não tens ferramentas instaladas.")),
-    others, el("form", { className: "scan", onsubmit: e => { e.preventDefault(); install(what.value); } }, el("label", { className: "field" }, tr("Instalar do GitHub"), what), error, el("div", { className: "row" }, el("button", {}, tr("Instalar")))),
+    others, el("form", { className: "scan sheet", onsubmit: e => { e.preventDefault(); install(what.value); } }, el("label", { className: "field" }, tr("Instalar do GitHub"), what), error, el("div", { className: "row" }, el("button", {}, tr("Instalar")))),
     el("p", { className: "soft" }, tr("Queres fazer uma ferramenta?"), " ", link(tr("Começa pelo modelo"), "easytp-tool-template"), " ", tr("e depois"), " ", link(tr("pede para entrar na lista"), "easy-templates-tools/issues/new?template=ferramenta.yml"), "."));
   drawOthers();
   // Se houver uma versão nova de alguma, a linha dela ganha o botão de atualizar.
@@ -545,7 +559,7 @@ if (!web) { $("#update").hidden = false; $("#update").replaceChildren(button(tr(
 
 // ---------- navegação ----------
 const views = { novo: newView, creator: creatorView, meus: mineView, ferramentas: toolsView, detetar: scanView };
-const markPage = page => { for (const a of document.querySelectorAll("nav a")) a.hash === "#" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); };
+const markPage = page => { for (const a of document.querySelectorAll("nav a")) a.hash === "#" + page ? (a.setAttribute("aria-current", "page"), a.parentElement.scrollLeft = a.offsetLeft - a.parentElement.offsetLeft - 40) : a.removeAttribute("aria-current"); };
 async function render() {
   const wanted = /^#ferramenta-([a-z0-9-]+)$/.exec(location.hash)?.[1];
   if (wanted && !web) {
