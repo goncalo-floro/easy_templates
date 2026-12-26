@@ -255,7 +255,6 @@ const TEXTS = {
  "Essa versão ainda não tem a aplicação de Windows.": ["That version doesn't have the Windows app yet.", "Esa versión aún no tiene la aplicación de Windows.", "Cette version n'a pas encore l'application Windows.", "Diese Version hat noch keine Windows-App."],
  "Procurar atualizações": ["Check for updates", "Buscar actualizaciones", "Rechercher des mises à jour", "Nach Updates suchen"],
  "Ver o que mudou": ["See what changed", "Ver qué ha cambiado", "Voir les changements", "Änderungen ansehen"],
- "Os teus templates, ferramentas e rascunhos ficam como estão.": ["Your templates, tools and drafts stay as they are.", "Tus plantillas, herramientas y borradores se quedan como están.", "Tes modèles, outils et brouillons restent tels quels.", "Deine Vorlagen, Werkzeuge und Entwürfe bleiben, wie sie sind."],
  "A reiniciar…": ["Restarting…", "Reiniciando…", "Redémarrage…", "Neustart…"],
  "Cada uma tem o seu próprio site e cria um tipo de projeto já pronto a usar.": ["Each one has its own site and creates one kind of ready-to-use project.", "Cada una tiene su propio sitio y crea un tipo de proyecto listo para usar.", "Chacun a son propre site et crée un type de projet prêt à l'emploi.", "Jedes hat seine eigene Seite und erstellt eine Art fertiges Projekt."],
  "Ver no GitHub": ["View on GitHub", "Ver en GitHub", "Voir sur GitHub", "Auf GitHub ansehen"],
@@ -264,6 +263,12 @@ const TEXTS = {
  "Atualizar": ["Update", "Actualizar", "Mettre à jour", "Aktualisieren"],
  "A atualizar…": ["Updating…", "Actualizando…", "Mise à jour…", "Wird aktualisiert…"],
  "Atualizado. Fecha a app e volta a abri-la.": ["Updated. Close the app and open it again.", "Actualizado. Cierra la app y vuelve a abrirla.", "Mis à jour. Ferme l'app et rouvre-la.", "Aktualisiert. Schließ die App und öffne sie wieder."],
- "Ferramentas atualizadas.": ["Tools updated.", "Herramientas actualizadas.", "Outils mis à jour.", "Werkzeuge aktualisiert."],
- "Há versões novas": ["There are new versions", "Hay versiones nuevas", "De nouvelles versions sont disponibles", "Es gibt neue Versionen"]
+ "Atualizações": ["Updates", "Actualizaciones", "Mises à jour", "Updates"],
+ "A procurar…": ["Checking…", "Buscando…", "Recherche…", "Wird gesucht…"],
+ "As tuas ferramentas": ["Your tools", "Tus herramientas", "Tes outils", "Deine Werkzeuge"],
+ "Atualizada": ["Updated", "Actualizada", "Mis à jour", "Aktualisiert"],
+ "Instalada": ["Installed", "Instalada", "Installé", "Installiert"],
+ "Em dia ({v})": ["Up to date ({v})", "Al día ({v})", "À jour ({v})", "Aktuell ({v})"],
+ "Atualizar para a {v}": ["Update to {v}", "Actualizar a la {v}", "Mettre à jour vers {v}", "Auf {v} aktualisieren"],
+ "“{name}” atualizada": ["“{name}” updated", "“{name}” actualizada", "« {name} » mis à jour", "„{name}“ aktualisiert"]
 };

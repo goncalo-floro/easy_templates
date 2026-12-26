@@ -394,7 +394,7 @@ async function toolsView() {
       if (confirm(tr("“{repo}” não está na lista de ferramentas aprovadas. Os projetos que ela cria têm código de quem a fez. Confias nessa pessoa?", { repo: r.ask }))) await install(id, true);
     } catch (e) { error.textContent = e.message; }
   };
-  const row = (t, ...buttons) => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
+  const row = (t, ...buttons) => el("li", { id: "tool-" + t.id }, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
   const drawOthers = () => {
     const left = (state.approved || []).filter(t => !tools.some(x => x.id === t.id));
     others.replaceChildren(...left.length ? [el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list" }, left.map(t => row(t, button(tr("Instalar"), () => install(t.id)))))] : []);
@@ -408,6 +408,17 @@ async function toolsView() {
     others, el("form", { className: "scan", onsubmit: e => { e.preventDefault(); install(what.value); } }, el("label", { className: "field" }, tr("Instalar do GitHub"), what), error, el("div", { className: "row" }, el("button", {}, tr("Instalar")))),
     el("p", { className: "soft" }, tr("Queres fazer uma ferramenta?"), " ", link(tr("Começa pelo modelo"), "easytp-tool-template"), " ", tr("e depois"), " ", link(tr("pede para entrar na lista"), "easy-templates-tools/issues/new?template=ferramenta.yml"), "."));
   drawOthers();
+  // Se houver uma versão nova de alguma, a linha dela ganha o botão de atualizar.
+  if (tools.length) api("tool_updates").then(r => {
+    for (const t of r.tools) {
+      const update = button(tr("Atualizar para a {v}", { v: t.latest }), async () => {
+        error.textContent = ""; update.disabled = true; update.textContent = tr("A atualizar…");
+        try { await api("tool_update", { id: t.id }); await again(tr("“{name}” atualizada", { name: t.name })); }
+        catch (e) { error.textContent = e.message; update.disabled = false; update.textContent = tr("Atualizar para a {v}", { v: t.latest }); }
+      });
+      view.querySelector(`#tool-${t.id} .row`)?.prepend(update);
+    }
+  }, () => {});
   if (!state.approved) api("tools_approved").then(r => { state.approved = r.tools; drawOthers(); }, () => {}); // sem internet, ou sem lista: não aparece
 }
 
@@ -491,34 +502,44 @@ async function countVisit() {
 if (web && location.hostname.endsWith(".github.io")) countVisit();
 
 // ---------- atualizações (só na versão instalada) ----------
+/** Uma janela com tudo: a app, as ferramentas que tens e as que podes instalar. Cada parte aparece mesmo que outra falhe. */
 async function checkUpdate() {
-  const r = await api("update_check");
-  if (!r.newer && !r.tools.length) return toast(tr("Já tens a versão mais recente ({v}).", { v: r.version }));
-  const error = el("p", { className: "error", role: "alert" }), later = button(tr("Fechar"), () => picker.close()), buttons = [later];
-  const run = async (b, work) => {
-    const text = b.textContent;
-    error.textContent = ""; b.textContent = tr("A atualizar…");
-    for (const x of buttons) x.disabled = true;
-    try { if (await work()) return; } catch (e) { error.textContent = e.message; b.textContent = text; }
-    for (const x of buttons) x.disabled = false;
+  const error = el("p", { className: "error", role: "alert" }), close = button(tr("Fechar"), () => picker.close()), body = el("div", {}, el("p", { className: "soft", role: "status" }, tr("A procurar…")));
+  picker.replaceChildren(el("h2", {}, tr("Atualizações")), body, error, el("div", { className: "row" }, close));
+  picker.showModal();
+  let closed = false;
+  picker.addEventListener("close", () => { closed = true; }, { once: true });
+  const [app, updates, approved, mine] = await Promise.allSettled([api("update_check"), api("tool_updates"), api("tools_approved"), api("tools")]);
+  if (approved.value) state.approved = approved.value.tools;
+  if (closed) return;
+  const refresh = () => { if (location.hash === "#ferramentas" && !stopTool) toolsView(); };
+  const line = (name, detail, text, done, work) => {
+    const b = text && button(text, async () => {
+      const all = [...picker.querySelectorAll("button")];
+      error.textContent = ""; b.textContent = tr("A atualizar…");
+      for (const x of all) x.disabled = true;
+      try {
+        const result = await work();
+        if (result !== false) b.replaceWith(el("span", { className: "soft", role: "status" }, result?.text || done));
+        if (result?.closes) return;
+      } catch (e) { error.textContent = e.message; }
+      b.textContent = text;
+      for (const x of all) x.disabled = false;
+    }, "main");
+    return el("li", {}, el("div", {}, el("strong", {}, name), el("div", { className: "soft" }, detail)), b || "");
   };
-  const app = button(tr("Atualizar"), () => {
-    if (state.dirty && !confirm(tr("Tens alterações por guardar no Template Creator. Queres descartá-las?"))) return;
-    run(app, async () => {
+  const list = (title, rows) => rows.length ? [el("h3", {}, title), el("ul", { className: "news" }, rows)] : [];
+  const step = t => `${t.version} → ${t.latest}`, r = app.value, have = mine.value?.tools ?? [], fresh = updates.value?.tools ?? [];
+  const top = !r ? el("li", { className: "error" }, app.reason.message) : !r.newer ? line("Easy Templates", tr("Já tens a versão mais recente ({v}).", { v: r.version }))
+    : line("Easy Templates", [step(r), " ", el("a", { href: r.page, target: "_blank", rel: "noopener" }, tr("Ver o que mudou"))], tr("Atualizar"), "", async () => {
+      if (state.dirty && !confirm(tr("Tens alterações por guardar no Template Creator. Queres descartá-las?"))) return false;
       const { closes } = await api("update_install");
       state.dirty = false;
-      app.replaceWith(el("p", { className: "soft" }, closes ? tr("A reiniciar…") : tr("Atualizado. Fecha a app e volta a abri-la.")));
-      return closes;
+      return { closes, text: closes ? tr("A reiniciar…") : tr("Atualizado. Fecha a app e volta a abri-la.") };
     });
-  }, "main");
-  const all = button(tr("Atualizar"), () => run(all, async () => { await api("update_tools"); all.replaceWith(el("p", { className: "soft" }, tr("Ferramentas atualizadas."))); if (location.hash === "#ferramentas" && !stopTool) toolsView(); }), "main");
-  buttons.push(app, all);
-  const line = (name, t) => el("li", {}, el("strong", {}, name), ` ${t.version} → ${t.latest}`);
-  picker.replaceChildren(...[el("h2", {}, tr("Há versões novas")),
-    r.newer && el("div", { className: "head" }, el("ul", { className: "news" }, line("Easy Templates", r), el("li", {}, el("a", { href: r.page, target: "_blank", rel: "noopener" }, tr("Ver o que mudou")))), app),
-    r.tools.length && el("div", { className: "head" }, el("ul", { className: "news" }, r.tools.map(t => line(t.name, t))), all),
-    el("p", { className: "soft" }, tr("Os teus templates, ferramentas e rascunhos ficam como estão.")), error, el("div", { className: "row" }, later)].filter(Boolean));
-  picker.showModal();
+  body.replaceChildren(el("ul", { className: "news" }, top),
+    ...list(tr("As tuas ferramentas"), have.map(t => { const n = fresh.find(x => x.id === t.id); return n ? line(t.name, step(n), tr("Atualizar"), tr("Atualizada"), async () => { await api("tool_update", { id: t.id }); refresh(); }) : line(t.name, updates.value ? tr("Em dia ({v})", { v: t.version }) : t.version); })),
+    ...list(tr("Para instalar"), (state.approved || []).filter(t => mine.value && !have.some(x => x.id === t.id)).map(t => line(t.name, t.description, tr("Instalar"), tr("Instalada"), async () => { await api("tool_install", { what: t.id }); refresh(); }))));
 }
 if (!web) { $("#update").hidden = false; $("#update").replaceChildren(button(tr("Procurar atualizações"), attempt(checkUpdate), "plain")); }
 

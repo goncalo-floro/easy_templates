@@ -262,24 +262,48 @@ def use_site_without_folders(page, url, expected, home):
 
 
 def use_update(page, url):
-    answers = {"update_check": {"version": "1.0.0", "latest": "9.0.0", "newer": True, "page": "https://github.com/", "tools": [{"id": "jogo", "name": "Jogo", "version": "1", "latest": "2"}]},
-               "update_install": {"closes": False}, "update_tools": {}}
-    page.route("**/api/update_*", lambda route: route.fulfill(json=answers[route.request.url.split("/")[-1]]))
+    tool = {"id": "jogo", "name": "Jogo", "description": "", "version": "1", "source": "ana/jogo", "bases": {}, "options": [], "ui": False}
+    answers = {"update_check": {"version": "1.0.0", "latest": "9.0.0", "newer": True, "page": "https://github.com/"}, "update_install": {"closes": False},
+               "tools": {"tools": [tool], "warnings": []}, "tool_updates": {"tools": [{**tool, "latest": "2"}]}, "tool_update": tool, "tool_install": tool,
+               "tools_approved": {"tools": [{"id": "jogo", "name": "Jogo", "description": ""}, {"id": "nova", "name": "Nova", "description": "Acabada de chegar"}]}}
+    called = []
+
+    def answer(route):
+        name = route.request.url.split("/api/")[1]
+        if name not in answers:
+            return route.fallback()
+        called.append(name)
+        route.fulfill(json=answers[name])
+    page.route("**/api/*", answer)
     page.goto(url)
     look, picker = page.get_by_role("button", name="Procurar atualizações"), page.locator("#picker")
     look.click()
     expect(picker).to_contain_text("1.0.0 → 9.0.0")
     if os.environ.get("SHOT"):
         page.screenshot(path=os.environ["SHOT"].replace(".png", "-update.png"))
-    picker.get_by_role("button", name="Atualizar").first.click()
+    row = lambda name: picker.locator("li").filter(has_text=name)  # noqa: E731
+    row("Easy Templates").get_by_role("button", name="Atualizar").click()
     expect(picker).to_contain_text("volta a abri-la")
-    picker.get_by_role("button", name="Atualizar").click()
-    expect(picker).to_contain_text("Ferramentas atualizadas")
+    row("Jogo").get_by_role("button", name="Atualizar").click()
+    expect(row("Jogo")).to_contain_text("Atualizada")
+    row("Nova").get_by_role("button", name="Instalar").click()
+    expect(row("Nova")).to_contain_text("Instalada")
     picker.get_by_role("button", name="Fechar").click()
-    answers["update_check"].update(newer=False, version="9.0.0", tools=[])
+    # Na aba das ferramentas, a que tem uma versão nova ganha um botão
+    page.goto(url + "#ferramentas")
+    called.clear()
+    page.get_by_role("button", name="Atualizar para a 2").click()
+    expect(page.locator("#toast")).to_contain_text("atualizada")
+    assert "tool_update" in called
+    # Tudo em dia
+    answers["update_check"].update(newer=False, version="9.0.0")
+    answers["tool_updates"]["tools"], answers["tools_approved"]["tools"] = [], []
     look.click()
-    expect(page.locator("#toast")).to_contain_text("9.0.0")
-    page.unroute("**/api/update_*")
+    expect(picker).to_contain_text("9.0.0")
+    expect(row("Jogo")).to_contain_text("Em dia (1)")
+    expect(picker.get_by_role("button")).to_have_count(1)
+    picker.get_by_role("button", name="Fechar").click()
+    page.unroute("**/api/*")
 
 
 def fake_list(context):

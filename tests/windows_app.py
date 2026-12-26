@@ -107,7 +107,7 @@ try:
         page.goto(page.url.split("#")[0] + "#meus")
         expect(page.locator(".list").first).to_contain_text("Teste do Windows")
         page.get_by_role("button", name="Procurar atualizações").click()
-        expect(page.locator("#toast")).to_contain_text("9.9.9")
+        expect(page.locator("#picker")).to_contain_text("9.9.9")
         for attempt in range(30):
             if not os.path.exists(os.path.join(folder, "update")):
                 break
