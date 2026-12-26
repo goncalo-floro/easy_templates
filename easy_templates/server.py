@@ -108,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
                   f"script-src {here} 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src {here} 'unsafe-inline'; form-action 'none'; frame-ancestors {here}")
         try:
             _, _, tool_id, *inside = [urllib.parse.unquote(p) for p in path.split("/")]
-            if len(inside) < 2 or inside[0] not in ("ui", "common"):
+            if len(inside) < 2 or inside[0] not in ("ui", "common", "extras", "bases"):
                 raise TemplateError("")
             root = os.path.realpath(self.server.tools.folder(tool_id))
             target = os.path.realpath(os.path.join(root, *map(check_name, inside)))

@@ -22,7 +22,7 @@ easytp TOOL_ID new "Teste"   # cria um projeto sem interface
 | `ui/` | A interface, em HTML, CSS e JavaScript. Se a apagares, aparece um formulário com as opções |
 | `bases/simples/` | O projeto já feito, com as pastas que quiseres. É copiado tal e qual |
 | `common/` | Opcional. Vai também para o projeto, seja qual for a base |
-| `extras/notes/` | Só entra se a opção `notes` estiver ligada. Há uma pasta por cada opção de sim ou não |
+| `extras/notes/` | Só entra se a opção `notes` estiver ligada. Há uma pasta por cada opção de sim ou não. Numa escolha, é `extras/opção/valor/` |
 
 Podes ter várias bases, por exemplo uma para Godot e outra para Unity, e a pessoa escolhe. Se só houver uma, não se pergunta nada.
 
@@ -41,7 +41,7 @@ easytp.create({
 });
 ```
 
-Em `files` podes pôr textos ou ficheiros escolhidos pela pessoa. Um ficheiro com o mesmo nome substitui o da base. A interface não tem internet nem `localStorage`, por isso leva tudo o que precisa dentro da pasta. Pode usar também as imagens de `../common/`.
+Em `files` podes pôr textos ou ficheiros escolhidos pela pessoa. Um ficheiro com o mesmo nome substitui o da base. A interface não tem internet nem `localStorage`, por isso leva tudo o que precisa dentro da pasta. Pode usar também as imagens de `../common/` e `../extras/`.
 
 ## Partilhar
 

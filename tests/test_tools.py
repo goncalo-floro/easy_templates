@@ -38,7 +38,7 @@ def manifest(**changes):
 
 
 FILES = {"tool.json": manifest(), "ui/index.html": "<p>olá</p>", "bases/godot/src/jogo.gd": 'var nome = "{{nome}}" # {{vidas}} {{cor}} {{voar}} {{outra}}',
-         "bases/godot/src/boneco.png": PNG, "bases/web/src/index.html": "{{nome}}", "common/assets/sprites/a.png": PNG, "extras/voar/src/asas.gd": "asas"}
+         "bases/godot/src/boneco.png": PNG, "bases/web/src/index.html": "{{nome}}", "common/assets/sprites/a.png": PNG, "extras/voar/src/asas.gd": "asas", "extras/cor/verde/src/cor.gd": "verde", "extras/cor/azul/src/cor.gd": "azul"}
 
 
 def package(files, top="repo-abc/"):
@@ -70,10 +70,11 @@ class ProjectTest(Base):
         self.install()
         path = self.create('Olá', options={"voar": True, "vidas": 5})
         self.assertEqual(sorted(os.listdir(path)), [".easytp.json", "assets", "src"])
-        self.assertEqual(sorted(os.listdir(os.path.join(path, "src"))), ["asas.gd", "boneco.png", "jogo.gd"])
+        self.assertEqual(sorted(os.listdir(os.path.join(path, "src"))), ["asas.gd", "boneco.png", "cor.gd", "jogo.gd"])
         self.assertEqual(read(path, "src", "jogo.gd").decode(), 'var nome = "Olá" # 5 azul true {{outra}}')
         self.assertEqual((read(path, "src", "boneco.png"), read(path, "assets", "sprites", "a.png")), (PNG, PNG))
         self.assertEqual(json.loads(read(path, ".easytp.json"))["options"], {"vidas": 5, "voar": True, "cor": "azul"})
+        self.assertEqual((read(path, "src", "cor.gd"), read(self.create("V", options={"cor": "verde"}), "src", "cor.gd")), (b"azul", b"verde"))
         with self.assertRaises(TemplateError):
             self.create("Olá")
         self.assertFalse(os.path.exists(os.path.join(self.create("Outro", base="web"), "src", "asas.gd")))
@@ -207,7 +208,7 @@ class ToolServerTest(Base):
         self.assertEqual(self.get("/tools/jogo/common/assets/sprites/a.png")[1]["Content-Type"].split(";")[0], "image/png")
         put(self.dir, {"segredo.txt": "x"})
         for path in ("/tools/jogo/tool.json", "/tools/jogo/ui/../tool.json", "/tools/jogo/ui/%2e%2e/tool.json", "/tools/jogo/ui/..%2f..%2f..%2fsegredo.txt", "/tools/nada/ui/index.html",
-                     "/tools/..%2f/ui/index.html", "/tools/jogo/ui", "/tools/", "/tools/jogo/bases/godot/src/jogo.gd"):
+                     "/tools/..%2f/ui/index.html", "/tools/jogo/ui", "/tools/"):
             self.assertEqual(self.get(path)[0], 404, path)
         if hasattr(os, "symlink") and os.name != "nt":
             os.symlink(os.path.join(self.dir, "segredo.txt"), os.path.join(self.source, "ui", "atalho.txt"))

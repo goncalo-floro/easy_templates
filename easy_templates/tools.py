@@ -4,7 +4,7 @@ tool.json             nome, versão, bases e opções
 ui/index.html         a interface própria (opcional); sem ela, a app faz um formulário com as opções
 bases/<base>/         o projeto já feito, copiado tal e qual. Pode haver várias, por exemplo uma por motor de jogo
 common/               vai também para o projeto, seja qual for a base (opcional)
-extras/<opção>/       só entra quando essa opção está ligada
+extras/<opção>/       só entra quando essa opção está ligada. Numa escolha, é extras/<opção>/<valor>/
 
 A ferramenta decide o que criar. Quem escreve no disco é sempre o Easy Templates.
 """
@@ -60,6 +60,8 @@ def _option(key, data):
     if kind == "choice":
         choices = data.get("choices")
         if not isinstance(choices, dict) or not choices:
+            _bad(f"options.{key}.choices")
+        if not all(_ID.fullmatch(k) for k in choices):
             _bad(f"options.{key}.choices")
         option["choices"] = {k: _text(v, f"options.{key}.choices.{k}") for k, v in choices.items()}
     elif kind == "number":
@@ -325,6 +327,8 @@ def plan(folder, tool, name, description="", base=None, options=None, files=None
     for key, value in chosen.items():
         if value is True:
             parts += _walk(os.path.join(folder, "extras", key))
+        elif known[key]["type"] == "choice":
+            parts += _walk(os.path.join(folder, "extras", key, value))
     out, seen, size = {}, {}, 0
 
     def put(path, data, replace=False):
