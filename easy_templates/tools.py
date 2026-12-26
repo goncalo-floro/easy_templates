@@ -394,6 +394,11 @@ def folders(paths):
 
 
 # ---------- começar uma ferramenta nova ----------
+def _starter_path(path):
+    """Os nomes que começam por ponto estão guardados sem ele, para o Git e o pip não lhes mexerem."""
+    return re.sub(r"^github/", ".github/", path.replace("gitignore.txt", ".gitignore"))
+
+
 def starter(parent, name):
     from .paths import PACKAGE
     from .tree import slugify
@@ -411,7 +416,7 @@ def starter(parent, name):
                 text = f.read()
             quoted = json.dumps(title, ensure_ascii=False)[1:-1] if path.endswith(".json") else title
             text = text.replace("TOOL_ID", tool_id).replace("TOOL_NAME", quoted)
-            target = os.path.join(work, *path.replace("gitignore.txt", ".gitignore").split("/"))
+            target = os.path.join(work, *_starter_path(path).split("/"))
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with open(target, "x", encoding="utf-8", newline="\n") as f:
                 f.write(text)

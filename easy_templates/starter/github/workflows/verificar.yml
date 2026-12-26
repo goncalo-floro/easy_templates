@@ -1,0 +1,25 @@
+name: Verificar
+
+# Confirma que a ferramenta se instala e cria um projeto.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -q https://github.com/goncalo-floro/easy_templates/archive/refs/heads/main.zip
+      - run: |
+          easytp install .
+          id=$(python -c "import json; print(json.load(open('tool.json', encoding='utf-8'))['id'])")
+          easytp "$id" new Teste --in "$RUNNER_TEMP"
+          find "$RUNNER_TEMP/Teste" -type f

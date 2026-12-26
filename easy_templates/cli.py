@@ -469,6 +469,8 @@ class Cli:
         if found:
             print("\n" + L(f"{NAME} {found[0]['id']} abre a interface. {NAME} {found[0]['id']} help mostra os comandos.",
                            f"{NAME} {found[0]['id']} opens its interface. {NAME} {found[0]['id']} help shows its commands."))
+        if not found and not left:
+            print(L(f"Faz a tua com {NAME} new-tool NOME.", f"Make your own with {NAME} new-tool NAME."))
 
     def do_install(self, a):
         source = self.tools.resolve(a.tool)

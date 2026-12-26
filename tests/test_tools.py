@@ -168,6 +168,7 @@ class ToolCommandTest(Base):
         self.assertEqual(self.run_cli("o-meu-rpg", "new", "P", "--in", self.dir, "--notes", "--message", "Oi")[0], 0)
         self.assertIn(b'"Oi"', read(self.dir, "P", "src", "main.gd"))
         self.assertEqual(sorted(os.listdir(os.path.join(self.dir, "P"))), [".easytp.json", ".gitignore", "README.md", "assets", "project.godot", "src"])
+        self.assertTrue(os.path.isfile(os.path.join(self.dir, "easytp-o-meu-rpg", ".github", "workflows", "verificar.yml")))
 
     def test_commands(self):
         self.assertEqual(self.run_cli("install", self.source)[0], 0)

@@ -47,3 +47,20 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium firefox webkit
       - run: python tests/browser.py
+
+  modelo:
+    name: O modelo no GitHub é igual ao new-tool
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: easy_templates
+      - uses: actions/checkout@v4
+        with:
+          repository: goncalo-floro/easytp-tool-template
+          path: modelo
+      - run: |
+          cd easy_templates && EASY_TEMPLATES_TOOLS="$RUNNER_TEMP/tools" python3 -m easy_templates new-tool "My tool" --in "$RUNNER_TEMP"
+          diff -r --exclude=.git "$RUNNER_TEMP/easytp-my-tool" ../modelo

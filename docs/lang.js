@@ -239,5 +239,9 @@ const TEXTS = {
  "O projeto é demasiado grande.": ["The project is too big.", "El proyecto es demasiado grande.", "Le projet est trop volumineux.", "Das Projekt ist zu groß."],
  "A interface só pode criar ficheiros em src/ e assets/.": ["The interface can only create files in src/ and assets/.", "La interfaz solo puede crear archivos en src/ y assets/.", "L'interface ne peut créer des fichiers que dans src/ et assets/.", "Die Oberfläche kann nur Dateien in src/ und assets/ erstellen."],
  "Dá um nome à ferramenta.": ["Give the tool a name.", "Dale un nombre a la herramienta.", "Donne un nom à l'outil.", "Gib dem Werkzeug einen Namen."],
- "O nome da ferramenta tem de começar por uma letra.": ["The tool's name must start with a letter.", "El nombre de la herramienta debe empezar por una letra.", "Le nom de l'outil doit commencer par une lettre.", "Der Name des Werkzeugs muss mit einem Buchstaben beginnen."]
+ "O nome da ferramenta tem de começar por uma letra.": ["The tool's name must start with a letter.", "El nombre de la herramienta debe empezar por una letra.", "Le nom de l'outil doit commencer par une lettre.", "Der Name des Werkzeugs muss mit einem Buchstaben beginnen."],
+ "Queres fazer uma ferramenta?": ["Want to make a tool?", "¿Quieres hacer una herramienta?", "Tu veux créer un outil ?", "Willst du ein Werkzeug bauen?"],
+ "Começa pelo modelo": ["Start from the template", "Empieza por el modelo", "Pars du modèle", "Fang mit der Vorlage an"],
+ "e depois": ["and then", "y después", "puis", "und danach"],
+ "pede para entrar na lista": ["ask to join the list", "pide entrar en la lista", "demande à rejoindre la liste", "bitte um Aufnahme in die Liste"]
 };

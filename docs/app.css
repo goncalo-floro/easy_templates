@@ -24,6 +24,7 @@ header { background: var(--cabinet); color: #fff; display: flex; align-items: fl
 .translating body { visibility: hidden; }
 header select { order: 1; margin: 0 0 .6rem auto; font: inherit; font-size: .875rem; color: var(--cabinet-dim); background: var(--cabinet); border: 1px solid; border-radius: 6px; padding: .25rem .4rem; min-height: 32px; }
 nav { display: flex; gap: .25rem; overflow-x: auto; }
+main a { color: inherit; }
 nav a { color: var(--cabinet-dim); text-decoration: none; padding: .55rem .9rem .65rem; border-radius: 9px 9px 0 0; white-space: nowrap; }
 nav a:hover { color: #fff; } nav a:focus-visible { outline-offset: -3px; }
 nav a[aria-current] { background: var(--page); color: var(--ink); font-weight: 600; }

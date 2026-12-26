@@ -2,6 +2,8 @@
 
 Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_templates).
 
+**Copiaste o modelo no GitHub?** Muda primeiro o `id` e o `name` no `tool.json`. O `id` é o nome do comando.
+
 ## Experimentar enquanto a fazes
 
 Nesta pasta:
@@ -42,3 +44,5 @@ Em `files` podes pôr textos ou ficheiros escolhidos pela pessoa, e só em `src/
 ## Partilhar
 
 Põe a pasta num repositório público do GitHub. Qualquer pessoa a instala com `easytp install utilizador/repositorio`.
+
+Para aparecer na app, [pede para entrar na lista](https://github.com/goncalo-floro/easy-templates-tools/issues/new?template=ferramenta.yml).

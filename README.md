@@ -70,7 +70,9 @@ easytp platformer                       # abre a interface de uma ferramenta
 easytp platformer new "O meu jogo"      # cria sem abrir nada
 ```
 
-**Fazer uma tua:** `easytp new-tool "Nome"` cria uma pasta com um exemplo que já funciona, e o README lá dentro explica o resto.
+- **Ver as que há:** separador **Ferramentas** da app, `easytp tools`, ou a [lista das aceites](https://github.com/goncalo-floro/easy-templates-tools).
+- **Fazer uma tua:** `easytp new-tool "Nome"`, ou copia o [modelo](https://github.com/goncalo-floro/easytp-tool-template). Já vem com um exemplo que funciona.
+- **Pô-la na lista:** [faz um pedido](https://github.com/goncalo-floro/easy-templates-tools/issues/new?template=ferramenta.yml).
 
 A interface de uma ferramenta corre isolada e não mexe no teu computador. Os projetos que ela cria têm código de quem a fez, por isso instala só de quem confias.
 

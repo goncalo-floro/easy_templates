@@ -351,6 +351,7 @@ async function toolsView() {
   if (warnings.length) toast(tr("Não consegui abrir: {what}", { what: warnings.join("; ") }));
   const error = el("p", { className: "error", role: "alert" }), others = el("div");
   const what = el("input", { type: "text", placeholder: "goncalo-floro/easytp-platformer", autocomplete: "off", spellcheck: false });
+  const link = (text, where) => el("a", { href: "https://github.com/goncalo-floro/" + where, target: "_blank", rel: "noopener" }, text);
   const again = async text => { await toolsView(); toast(text); };
   const install = async (id, trust) => {
     error.textContent = "";
@@ -371,7 +372,8 @@ async function toolsView() {
       await api("tool_remove", { id: t.id });
       await again(tr("“{name}” removida", { name: t.name }));
     }), "plain danger")))) : el("p", { className: "intro soft" }, tr("Ainda não tens ferramentas instaladas.")),
-    others, el("form", { className: "scan", onsubmit: e => { e.preventDefault(); install(what.value); } }, el("label", { className: "field" }, tr("Instalar do GitHub"), what), error, el("div", { className: "row" }, el("button", {}, tr("Instalar")))));
+    others, el("form", { className: "scan", onsubmit: e => { e.preventDefault(); install(what.value); } }, el("label", { className: "field" }, tr("Instalar do GitHub"), what), error, el("div", { className: "row" }, el("button", {}, tr("Instalar")))),
+    el("p", { className: "soft" }, tr("Queres fazer uma ferramenta?"), " ", link(tr("Começa pelo modelo"), "easytp-tool-template"), " ", tr("e depois"), " ", link(tr("pede para entrar na lista"), "easy-templates-tools/issues/new?template=ferramenta.yml"), "."));
   drawOthers();
   if (!state.approved) api("tools_approved").then(r => { state.approved = r.tools; drawOthers(); }, () => {}); // sem internet, ou sem lista: não aparece
 }
