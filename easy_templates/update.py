@@ -8,21 +8,19 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 import time
 
 from . import __version__, tools
 from .lang import tr
-from .paths import INSTALLED
+from .paths import INSTALLED, ROOT
 from .tree import TemplateError
 
 REPO = "https://github.com/goncalo-floro/easy_templates"
 LATEST = "https://api.github.com/repos/goncalo-floro/easy_templates/releases/latest"
 PARTS = ("app", "python", "Easy Templates.exe", "LEIA-ME.txt")
 MINE = ("myTemplates", "tools")  # o que é da pessoa, dentro de app/
-
-
-def _numbers(version):
-    return tuple(int(n) for n in version.split("."))
 
 
 def check(windows=False, latest=LATEST):
@@ -35,15 +33,28 @@ def check(windows=False, latest=LATEST):
         if isinstance(error, TemplateError):
             raise
         raise TemplateError(tr("Não consegui ver se há uma versão nova.")) from None
-    newer = _numbers(version) > _numbers(__version__)
-    out = {"version": __version__, "latest": version, "newer": newer, "page": f"{REPO}/releases/tag/{data['tag_name']}", "command": ""}
+    newer = tools.newer(version, __version__)
+    out = {"version": __version__, "latest": version, "newer": newer, "tag": data["tag_name"], "page": f"{REPO}/releases/tag/{data['tag_name']}"}
     if windows:
         out["file"] = file
-    elif INSTALLED:
-        out["command"] = f"python -m pip install --upgrade {REPO}/archive/refs/tags/{data['tag_name']}.zip"
-    else:
-        out["command"] = "git pull"
     return out
+
+
+def install_here(tag):
+    """Atualiza a que foi instalada com o pip, ou a pasta do Git."""
+    if not re.fullmatch(r"v?\d+(\.\d+){1,3}", tag):
+        raise TemplateError(tr("Não consegui ver se há uma versão nova."))
+    if INSTALLED:
+        command = [sys.executable, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", f"{REPO}/archive/refs/tags/{tag}.zip"]
+    else:
+        command = ["git", "-C", ROOT, "pull", "--ff-only"]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=600, stdin=subprocess.DEVNULL)
+        problem = result.returncode and (result.stderr.strip() or result.stdout.strip())[-600:]
+    except (OSError, subprocess.TimeoutExpired) as error:
+        problem = str(error)
+    if problem:
+        raise TemplateError(tr("Não consegui atualizar: {what}", what=problem))
 
 
 def prepare(target, latest=LATEST):

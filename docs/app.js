@@ -493,17 +493,31 @@ if (web && location.hostname.endsWith(".github.io")) countVisit();
 // ---------- atualizações (só na versão instalada) ----------
 async function checkUpdate() {
   const r = await api("update_check");
-  if (!r.newer) return toast(tr("Já tens a versão mais recente ({v}).", { v: r.version }));
-  const error = el("p", { className: "error", role: "alert" }), later = button(tr("Agora não"), () => picker.close());
-  const go = button(tr("Atualizar e reiniciar"), async () => {
+  if (!r.newer && !r.tools.length) return toast(tr("Já tens a versão mais recente ({v}).", { v: r.version }));
+  const error = el("p", { className: "error", role: "alert" }), later = button(tr("Fechar"), () => picker.close()), buttons = [later];
+  const run = async (b, work) => {
+    const text = b.textContent;
+    error.textContent = ""; b.textContent = tr("A atualizar…");
+    for (const x of buttons) x.disabled = true;
+    try { if (await work()) return; } catch (e) { error.textContent = e.message; b.textContent = text; }
+    for (const x of buttons) x.disabled = false;
+  };
+  const app = button(tr("Atualizar"), () => {
     if (state.dirty && !confirm(tr("Tens alterações por guardar no Template Creator. Queres descartá-las?"))) return;
-    error.textContent = ""; go.disabled = later.disabled = true; go.textContent = tr("A descarregar…");
-    try { await api("update_install"); state.dirty = false; go.textContent = tr("A reiniciar…"); }
-    catch (e) { error.textContent = e.message; go.disabled = later.disabled = false; go.textContent = tr("Atualizar e reiniciar"); }
+    run(app, async () => {
+      const { closes } = await api("update_install");
+      state.dirty = false;
+      app.replaceWith(el("p", { className: "soft" }, closes ? tr("A reiniciar…") : tr("Atualizado. Fecha a app e volta a abri-la.")));
+      return closes;
+    });
   }, "main");
-  picker.replaceChildren(el("h2", {}, tr("Há uma versão nova: {v}", { v: r.latest })), el("p", {}, tr("Tens a {v}.", { v: r.version }), " ", el("a", { href: r.page, target: "_blank", rel: "noopener" }, tr("Ver o que mudou"))),
-    r.command ? el("p", {}, tr("Para atualizar, fecha a app e corre no terminal:")) : el("p", { className: "soft" }, tr("Os teus templates, ferramentas e rascunhos ficam como estão.")), ...(r.command ? [el("pre", { className: "command", translate: false }, r.command)] : []),
-    error, el("div", { className: "row" }, !r.command && go, later));
+  const all = button(tr("Atualizar"), () => run(all, async () => { await api("update_tools"); all.replaceWith(el("p", { className: "soft" }, tr("Ferramentas atualizadas."))); if (location.hash === "#ferramentas" && !stopTool) toolsView(); }), "main");
+  buttons.push(app, all);
+  const line = (name, t) => el("li", {}, el("strong", {}, name), ` ${t.version} → ${t.latest}`);
+  picker.replaceChildren(...[el("h2", {}, tr("Há versões novas")),
+    r.newer && el("div", { className: "head" }, el("ul", { className: "news" }, line("Easy Templates", r), el("li", {}, el("a", { href: r.page, target: "_blank", rel: "noopener" }, tr("Ver o que mudou")))), app),
+    r.tools.length && el("div", { className: "head" }, el("ul", { className: "news" }, r.tools.map(t => line(t.name, t))), all),
+    el("p", { className: "soft" }, tr("Os teus templates, ferramentas e rascunhos ficam como estão.")), error, el("div", { className: "row" }, later)].filter(Boolean));
   picker.showModal();
 }
 if (!web) { $("#update").hidden = false; $("#update").replaceChildren(button(tr("Procurar atualizações"), attempt(checkUpdate), "plain")); }

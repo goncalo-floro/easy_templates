@@ -11,7 +11,7 @@ Cria a estrutura de pastas de um projeto num instante: escolhes um template, dá
 | | Como |
 |---|---|
 | **No browser** | [Abre o site](https://goncalo-floro.github.io/easy_templates/). Não instalas nada, e os ficheiros não saem do teu computador |
-| **No Windows** | [Descarrega a aplicação](https://github.com/goncalo-floro/easy_templates/releases/latest), extrai o zip e abre o `Easy Templates.exe`. Depois atualiza-se sozinha em **Procurar atualizações** |
+| **No Windows** | [Descarrega a aplicação](https://github.com/goncalo-floro/easy_templates/releases/latest), extrai o zip e abre o `Easy Templates.exe`. Depois é só carregar em **Procurar atualizações** |
 | **No terminal** | Instala o comando `easytp`, aqui em baixo |
 | **Com Python** | Descarrega o código e corre `python main.py` |
 
@@ -41,6 +41,7 @@ easytp help                      # mostra todos os comandos
 | `export`, `import` | Guarda-os em ficheiros, ou vai buscá-los |
 | `scan`, `from` | Faz templates a partir de projetos que já tens |
 | `tools`, `install`, `uninstall` | Vê, instala e remove ferramentas |
+| `update` | Atualiza o Easy Templates e as ferramentas. `update platformer` atualiza só essa |
 | `new-tool` | Começa uma ferramenta tua |
 | `app` | Abre a app no browser |
 | `vars`, `version`, `help` | Variáveis, versão e ajuda |

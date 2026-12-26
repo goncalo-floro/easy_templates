@@ -262,16 +262,24 @@ def use_site_without_folders(page, url, expected, home):
 
 
 def use_update(page, url):
-    page.route("**/api/update_check", lambda route: route.fulfill(json={"version": "1.0.0", "latest": "9.0.0", "newer": True, "page": "https://github.com/", "command": "git pull"}))
+    answers = {"update_check": {"version": "1.0.0", "latest": "9.0.0", "newer": True, "page": "https://github.com/", "tools": [{"id": "jogo", "name": "Jogo", "version": "1", "latest": "2"}]},
+               "update_install": {"closes": False}, "update_tools": {}}
+    page.route("**/api/update_*", lambda route: route.fulfill(json=answers[route.request.url.split("/")[-1]]))
     page.goto(url)
-    page.get_by_role("button", name="Procurar atualizações").click()
-    expect(page.locator("#picker")).to_contain_text("9.0.0")
-    expect(page.locator("#picker .command")).to_have_text("git pull")
-    page.get_by_role("button", name="Agora não").click()
-    page.unroute("**/api/update_check")
-    page.route("**/api/update_check", lambda route: route.fulfill(json={"version": "9.0.0", "latest": "9.0.0", "newer": False, "page": "", "command": ""}))
-    page.get_by_role("button", name="Procurar atualizações").click()
+    look, picker = page.get_by_role("button", name="Procurar atualizações"), page.locator("#picker")
+    look.click()
+    expect(picker).to_contain_text("1.0.0 → 9.0.0")
+    if os.environ.get("SHOT"):
+        page.screenshot(path=os.environ["SHOT"].replace(".png", "-update.png"))
+    picker.get_by_role("button", name="Atualizar").first.click()
+    expect(picker).to_contain_text("volta a abri-la")
+    picker.get_by_role("button", name="Atualizar").click()
+    expect(picker).to_contain_text("Ferramentas atualizadas")
+    picker.get_by_role("button", name="Fechar").click()
+    answers["update_check"].update(newer=False, version="9.0.0", tools=[])
+    look.click()
     expect(page.locator("#toast")).to_contain_text("9.0.0")
+    page.unroute("**/api/update_*")
 
 
 def fake_list(context):

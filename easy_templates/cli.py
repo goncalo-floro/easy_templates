@@ -9,7 +9,7 @@ import sys
 import unicodedata
 import webbrowser
 
-from . import __version__, editor, lang
+from . import __version__, editor, lang, update
 from .builder import create_project, render, render_tree, variables
 from .lang import tr
 from .paths import GENERAL, MINE, TOOLS
@@ -94,6 +94,11 @@ COMMANDS = {
                 [YES], [("install platformer", "install platformer"), ("install goncalo-floro/easytp-platformer", "install goncalo-floro/easytp-platformer"), ("install .", "install .")]),
     "uninstall": (4, ("FERRAMENTA", "TOOL"), ("Remover uma ferramenta", "Remove a tool"),
                   ("Os projetos já criados não mudam.", "Projects you already created don't change."), [YES], [("uninstall platformer", "uninstall platformer")]),
+    "update": (4, ("[FERRAMENTA]", "[TOOL]"), ("Atualizar o Easy Templates e as ferramentas", "Update Easy Templates and the tools"),
+               ("Sem argumentos, atualiza tudo. Com o nome de uma ferramenta, só essa. Os teus templates e projetos não mudam.",
+                "Without arguments, it updates everything. With a tool's name, only that one. Your templates and projects don't change."),
+               [(("--check", "--check"), ("Só ver o que há de novo, sem atualizar", "Only show what's new, without updating"))],
+               [("update", "update"), ("update platformer", "update platformer"), ("update --check", "update --check")]),
     "new-tool": (4, ("NOME", "NAME"), ("Começar uma ferramenta tua", "Start a tool of your own"),
                  ("Cria uma pasta com um exemplo que já funciona e fica logo instalada.", "Creates a folder with a working example and installs it straight away."),
                  [(IN, ("Pasta onde criar (se não disseres, é aquela onde estás)", "Where to create it (the current folder if not given)"))], [("new-tool Platformer", "new-tool Platformer")]),
@@ -481,6 +486,27 @@ class Cli:
         tool = self.tools.install(source)
         print(tr("“{name}” instalada", name=tool["name"]) + f" ({tool['version']}). " + L(f"Abre-a com: {NAME} {tool['id']}", f"Open it with: {NAME} {tool['id']}"))
 
+    def do_update(self, a):
+        if a.tool:
+            tool = self.tools.get(a.tool.lower())
+            if tool["linked"]:
+                raise TemplateError(L("Essa ferramenta é uma pasta tua: já usa sempre o que lá está.", "That tool is a folder of yours: it always uses what's there."))
+        found = [t for t in self.tools.updates() if not a.tool or t["id"] == a.tool.lower()]
+        for t in found:
+            if not a.check:
+                self.tools.install(t["from"])
+            print(f"{t['name']}: {t['version']} -> {t['latest']}")
+        if a.tool:
+            return None if found else print(L("Já tens a versão mais recente.", "You already have the latest version."))
+        app = update.check()  # fica para o fim, porque troca os ficheiros deste programa
+        if app["newer"]:
+            if not a.check:
+                print(L("A atualizar o Easy Templates...", "Updating Easy Templates..."), flush=True)
+                update.install_here(app["tag"])
+            print(f"Easy Templates: {app['version']} -> {app['latest']}")
+        elif not found:
+            print(L(f"Está tudo atualizado (Easy Templates {app['version']}).", f"Everything is up to date (Easy Templates {app['version']})."))
+
     def do_uninstall(self, a):
         tool_id = a.tool.lower()
         self.tools.folder(tool_id)
@@ -645,6 +671,9 @@ def parser_for(name):
     elif name in ("install", "uninstall"):
         p.add_argument("tool")
         p.add_argument("--yes", "-y", action="store_true")
+    elif name == "update":
+        p.add_argument("tool", nargs="?")
+        p.add_argument("--check", action="store_true")
     elif name == "new-tool":
         p.add_argument("name")
         p.add_argument("--in", dest="folder")

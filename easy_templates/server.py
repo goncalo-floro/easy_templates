@@ -190,13 +190,20 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- atualizações ----------
     def api_update_check(self, data):
         found = update.check(bool(self.server.install_update), self.server.releases)
-        return {k: found[k] for k in ("version", "latest", "newer", "page", "command")}
+        found["tools"] = [{k: t[k] for k in ("id", "name", "version", "latest")} for t in self.server.tools.updates()]
+        return {k: found[k] for k in ("version", "latest", "newer", "page", "tools")}
+
+    def api_update_tools(self, data):
+        for tool in self.server.tools.updates():
+            self.server.tools.install(tool["from"])
+        return {}
 
     def api_update_install(self, data):
-        if not self.server.install_update:
-            raise TemplateError(tr("Só disponível na aplicação."))
-        self.server.install_update()
-        return {}
+        if self.server.install_update:
+            self.server.install_update()
+            return {"closes": True}
+        update.install_here(update.check(latest=self.server.releases)["tag"])
+        return {"closes": False}
 
     # ---------- ferramentas ----------
     def api_tools(self, data):

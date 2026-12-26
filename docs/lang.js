@@ -254,15 +254,16 @@ const TEXTS = {
  "Já tens a versão mais recente ({v}).": ["You already have the latest version ({v}).", "Ya tienes la versión más reciente ({v}).", "Tu as déjà la dernière version ({v}).", "Du hast bereits die neueste Version ({v})."],
  "Essa versão ainda não tem a aplicação de Windows.": ["That version doesn't have the Windows app yet.", "Esa versión aún no tiene la aplicación de Windows.", "Cette version n'a pas encore l'application Windows.", "Diese Version hat noch keine Windows-App."],
  "Procurar atualizações": ["Check for updates", "Buscar actualizaciones", "Rechercher des mises à jour", "Nach Updates suchen"],
- "Há uma versão nova: {v}": ["There is a new version: {v}", "Hay una versión nueva: {v}", "Nouvelle version disponible : {v}", "Es gibt eine neue Version: {v}"],
- "Tens a {v}.": ["You have {v}.", "Tienes la {v}.", "Tu as la {v}.", "Du hast {v}."],
  "Ver o que mudou": ["See what changed", "Ver qué ha cambiado", "Voir les changements", "Änderungen ansehen"],
- "Para atualizar, fecha a app e corre no terminal:": ["To update, close the app and run this in the terminal:", "Para actualizar, cierra la app y ejecuta en el terminal:", "Pour mettre à jour, ferme l'app et lance dans le terminal :", "Zum Aktualisieren schließ die App und führ im Terminal aus:"],
  "Os teus templates, ferramentas e rascunhos ficam como estão.": ["Your templates, tools and drafts stay as they are.", "Tus plantillas, herramientas y borradores se quedan como están.", "Tes modèles, outils et brouillons restent tels quels.", "Deine Vorlagen, Werkzeuge und Entwürfe bleiben, wie sie sind."],
- "Atualizar e reiniciar": ["Update and restart", "Actualizar y reiniciar", "Mettre à jour et redémarrer", "Aktualisieren und neu starten"],
- "A descarregar…": ["Downloading…", "Descargando…", "Téléchargement…", "Wird heruntergeladen…"],
  "A reiniciar…": ["Restarting…", "Reiniciando…", "Redémarrage…", "Neustart…"],
  "Cada uma tem o seu próprio site e cria um tipo de projeto já pronto a usar.": ["Each one has its own site and creates one kind of ready-to-use project.", "Cada una tiene su propio sitio y crea un tipo de proyecto listo para usar.", "Chacun a son propre site et crée un type de projet prêt à l'emploi.", "Jedes hat seine eigene Seite und erstellt eine Art fertiges Projekt."],
  "Ver no GitHub": ["View on GitHub", "Ver en GitHub", "Voir sur GitHub", "Auf GitHub ansehen"],
- "Ainda não há ferramentas na lista.": ["There are no tools on the list yet.", "Todavía no hay herramientas en la lista.", "Il n'y a pas encore d'outils dans la liste.", "Es gibt noch keine Werkzeuge in der Liste."]
+ "Ainda não há ferramentas na lista.": ["There are no tools on the list yet.", "Todavía no hay herramientas en la lista.", "Il n'y a pas encore d'outils dans la liste.", "Es gibt noch keine Werkzeuge in der Liste."],
+ "Não consegui atualizar: {what}": ["The update didn't work: {what}", "No pude actualizar: {what}", "La mise à jour a échoué : {what}", "Das Update ist fehlgeschlagen: {what}"],
+ "Atualizar": ["Update", "Actualizar", "Mettre à jour", "Aktualisieren"],
+ "A atualizar…": ["Updating…", "Actualizando…", "Mise à jour…", "Wird aktualisiert…"],
+ "Atualizado. Fecha a app e volta a abri-la.": ["Updated. Close the app and open it again.", "Actualizado. Cierra la app y vuelve a abrirla.", "Mis à jour. Ferme l'app et rouvre-la.", "Aktualisiert. Schließ die App und öffne sie wieder."],
+ "Ferramentas atualizadas.": ["Tools updated.", "Herramientas actualizadas.", "Outils mis à jour.", "Werkzeuge aktualisiert."],
+ "Há versões novas": ["There are new versions", "Hay versiones nuevas", "De nouvelles versions sont disponibles", "Es gibt neue Versionen"]
 };

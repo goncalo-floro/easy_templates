@@ -161,6 +161,33 @@ class InstallTest(Base):
         self.tools.remove("jogo")
         self.assertEqual(os.listdir(self.root), [])
 
+    def test_updates(self):
+        web, ref = {}, "b" * 40
+        raw = "https://raw.githubusercontent.com/ana/jogo/{}/tool.json"
+
+        def download(url, limit=0):
+            if url not in web:
+                raise tools.NotFound("x")
+            return web[url]
+        with mock.patch.object(tools, "download", download):
+            web["https://codeload.github.com/ana/jogo/zip/HEAD"] = package(FILES)
+            self.tools.install({"kind": "repo", "repo": "ana/jogo", "ref": "HEAD"})
+            self.assertEqual(self.tools.updates(), [])  # sem internet
+            for version, found in (("1", False), ("0.9", False), ("1.10", True)):
+                web[raw.format("HEAD")] = manifest(version=version).encode()
+                self.assertEqual(bool(self.tools.updates()), found, version)
+            # Se estiver aprovada, só conta a versão que foi aprovada
+            web[tools.APPROVED] = json.dumps({"jogo": {"repo": "Ana/jogo", "ref": ref}}).encode()
+            web[raw.format(ref).replace("ana", "Ana")] = manifest(version="1.5").encode()
+            web[f"https://codeload.github.com/Ana/jogo/zip/{ref}"] = package({**FILES, "tool.json": manifest(version="1.5")})
+            [new] = self.tools.updates()
+            self.assertEqual((new["version"], new["latest"]), ("1", "1.5"))
+            self.assertEqual(self.tools.install(new["from"])["version"], "1.5")
+            self.assertEqual(self.tools.updates(), [])
+        self.tools.remove("jogo")
+        self.install()
+        self.assertEqual(self.tools.updates(), [])  # uma pasta da pessoa nunca se atualiza sozinha
+
     def test_approved_list_is_tied_to_a_version(self):
         ref = "a" * 40
         with mock.patch.object(tools, "download", return_value=json.dumps({"jogo": {"repo": "ana/jogo", "ref": ref}, "solto": {"repo": "ana/x", "ref": "main"}}).encode()):
@@ -213,6 +240,19 @@ class ToolCommandTest(Base):
             self.assertEqual(self.run_cli(*bad)[0], code, bad)
         self.assertEqual(self.run_cli("uninstall", "jogo", "--yes")[0], 0)
         self.assertEqual(self.run_cli("jogo")[0], 1)
+
+
+    def test_update(self):
+        new = {"id": "jogo", "name": "Jogo", "version": "1", "latest": "2", "from": {}}
+        app = {"version": "1.0", "latest": "2.0", "newer": True, "tag": "v2.0"}
+        with mock.patch.object(tools.Tools, "updates", lambda s: [new]), mock.patch.object(tools.Tools, "install") as tool, \
+                mock.patch.object(cli.update, "check", lambda: app), mock.patch.object(cli.update, "install_here") as here:
+            self.assertEqual(self.run_cli("update", "--check")[1].splitlines(), ["Jogo: 1 -> 2", "Easy Templates: 1.0 -> 2.0"])
+            self.assertFalse(tool.called or here.called)
+            self.assertEqual(self.run_cli("update")[0], 0)
+            tool.assert_called_once_with({})
+            here.assert_called_once_with("v2.0")
+        self.assertEqual(self.run_cli("update", "jogo")[0], 1)  # não está instalada
 
 
 class ToolServerTest(Base):

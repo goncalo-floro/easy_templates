@@ -285,6 +285,26 @@ class Tools:
             shutil.rmtree(temp, ignore_errors=True)
         return self.get(tool["id"])
 
+    def updates(self):
+        """As que têm uma versão mais recente. Uma aprovada só avança até à versão que foi aprovada."""
+        mine = [t for t in self.list()[0] if not t["linked"] and _REPO.fullmatch(t["source"])]
+        try:
+            approved = {(t["id"], t["repo"].lower()): t for t in available()} if mine else {}
+        except TemplateError:
+            approved = {}
+        out = []
+        for tool in mine:
+            source = approved.get((tool["id"], tool["source"].lower()))
+            source = {"kind": "approved", **source} if source else {"kind": "repo", "repo": tool["source"], "ref": "HEAD"}
+            try:
+                data = json.loads(download(f"https://raw.githubusercontent.com/{source['repo']}/{source['ref']}/tool.json", 1024 * 1024))
+                version = _text(data["version"], "version", 20)
+            except (ValueError, KeyError, TypeError):  # sem internet, ou já não existe: fica como está
+                continue
+            if data.get("id") == tool["id"] and newer(version, tool["version"]):
+                out.append({"id": tool["id"], "name": tool["name"], "version": tool["version"], "latest": version, "from": source})
+        return out
+
     def remove(self, tool_id, missing=False):
         """Uma pasta ligada nunca é apagada: só deixa de estar ligada."""
         if not self.has(tool_id):
@@ -330,6 +350,14 @@ def available():
         if isinstance(error, TemplateError):
             raise
         raise TemplateError(tr("Não consegui ler a lista de ferramentas.")) from None
+
+
+def newer(version, than):
+    """Compara 1.10 com 1.9 como números. Se não forem números, basta serem diferentes."""
+    try:
+        return [int(n) for n in version.split(".")] > [int(n) for n in than.split(".")]
+    except ValueError:
+        return version != than
 
 
 def unpack(data, folder):

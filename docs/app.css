@@ -136,4 +136,4 @@ main:has(iframe.tool:not([hidden])) ~ footer { display: none; }
 .folders button[aria-pressed=true] { font-weight: 700; outline: 2px solid currentColor; outline-offset: -2px; }
 main:has(iframe.tool:not([hidden])) { max-width: none; padding: .7rem 1rem 1rem; }
 iframe.tool { display: block; width: 100%; height: calc(100dvh - 8.5rem); min-height: 24rem; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
-.command { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 6px; }
+.news { list-style: none; margin: 0; padding: 0; }

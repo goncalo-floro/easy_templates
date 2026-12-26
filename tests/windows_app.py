@@ -89,7 +89,7 @@ try:
         # Atualizar: fecha-se, troca os ficheiros e volta a abrir, com os templates da pessoa
         page.get_by_role("button", name="Procurar atualizações").click()
         expect(page.locator("#picker")).to_contain_text("9.9.9")
-        page.get_by_role("button", name="Atualizar e reiniciar").click()
+        page.get_by_role("button", name="Atualizar", exact=True).click()
         app.wait(180)
         for attempt in range(120):
             time.sleep(1)

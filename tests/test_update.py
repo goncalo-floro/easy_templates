@@ -50,10 +50,20 @@ class UpdateTest(unittest.TestCase):
         for tag, newer in (("v9.0.0", True), ("v1.10.0", True), ("v1.0.9", False), ("v" + update.__version__, False)):
             self.release(tag)
             found = update.check()
-            self.assertEqual((found["newer"], found["latest"], bool(found["command"])), (newer, tag[1:], True), tag)
+            self.assertEqual((found["newer"], found["latest"], found["tag"]), (newer, tag[1:], tag), tag)
         self.release("experiência")
         with self.assertRaises(TemplateError):
             update.check()
+
+    def test_only_a_version_is_installed(self):
+        with mock.patch.object(update.subprocess, "run") as run:
+            for tag in ("main", "v1; rm", "../x", ""):
+                with self.assertRaises(TemplateError, msg=tag):
+                    update.install_here(tag)
+            self.assertFalse(run.called)
+            run.return_value = mock.Mock(returncode=1, stderr="sem espaço", stdout="")
+            with self.assertRaisesRegex(TemplateError, "sem espaço"):
+                update.install_here("v9.0.0")
 
     def test_update_keeps_what_is_yours(self):
         self.release()
