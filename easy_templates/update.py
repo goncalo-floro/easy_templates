@@ -74,7 +74,7 @@ def _move(source, target, seconds):
         try:
             return os.rename(source, target)
         except PermissionError:
-            if time.monotonic() > end:
+            if time.monotonic() >= end:
                 raise
             time.sleep(0.3)
 

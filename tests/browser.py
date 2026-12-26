@@ -277,8 +277,6 @@ def use_update(page, url):
     page.get_by_role("button", name="Procurar atualizações").click()
     expect(page.locator("#picker")).to_contain_text("9.0.0")
     expect(page.locator("#picker .command")).to_have_text("git pull")
-    if os.environ.get("SHOT"):
-        page.screenshot(path=os.environ["SHOT"])
     page.get_by_role("button", name="Agora não").click()
     page.unroute("**/api/update_check")
     page.route("**/api/update_check", lambda route: route.fulfill(json={"version": "9.0.0", "latest": "9.0.0", "newer": False, "page": "", "command": ""}))
@@ -498,7 +496,7 @@ def run_site(playwright, name):
                 check_sizes(page, url, picker=False)
                 expect(page.locator("#visits")).to_be_hidden()  # fora do site publicado não conta
                 check_counter(page, url)
-                if os.environ.get("SITE_SHOT"):
+                if os.environ.get("SHOT"):
                     page.set_viewport_size({"width": 1366, "height": 768})
                     page.screenshot(path=os.environ["SHOT"])
                 assert not errors, errors

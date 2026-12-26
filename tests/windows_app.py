@@ -100,6 +100,8 @@ try:
             except Exception:  # noqa: BLE001 - ainda está a trocar
                 pass
         page = browser.contexts[0].pages[0]
+        page.wait_for_url("http://127.0.0.1:*/**")
+        expect(page.locator("nav a").first).to_be_visible()
         with open(os.path.join(folder, version_file), encoding="utf-8") as file:
             assert "9.9.9" in file.read()
         page.goto(page.url.split("#")[0] + "#meus")
