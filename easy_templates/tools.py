@@ -6,6 +6,9 @@ bases/<base>/         o projeto já feito, copiado tal e qual. Pode haver vária
 common/               vai também para o projeto, seja qual for a base (opcional)
 extras/<opção>/       só entra quando essa opção está ligada. Numa escolha, é extras/<opção>/<valor>/
 
+Com @<base> no fim, common@web/ ou extras/<opção>@web/ entram em vez das normais nessa base. Vazias (só com um .gitkeep),
+não acrescentam nada.
+
 A ferramenta decide o que criar. Quem escreve no disco é sempre o Easy Templates.
 """
 import base64
@@ -404,7 +407,7 @@ def _walk(root):
         folders[:] = sorted(f for f in folders if f != ".git" and not os.path.islink(os.path.join(base, f)))
         for name in sorted(files):
             path = os.path.join(base, name)
-            if name != ".DS_Store" and not os.path.islink(path):
+            if name not in (".DS_Store", ".gitkeep") and not os.path.islink(path):
                 out.append((os.path.relpath(path, root).replace(os.sep, "/"), path))
     return out
 
@@ -434,12 +437,15 @@ def plan(folder, tool, name, description="", base=None, options=None, files=None
     chosen = {k: check_value(o, options.get(k, o["default"])) for k, o in known.items()}
     values = {**variables(name, description), **{k: str(v).lower() if isinstance(v, bool) else str(v) for k, v in chosen.items()}}
 
-    parts = _walk(os.path.join(folder, "bases", base)) + _walk(os.path.join(folder, "common"))
+    def part(*path):
+        own = os.path.join(folder, *path) + "@" + base
+        return own if os.path.isdir(own) else os.path.join(folder, *path)
+    parts = _walk(os.path.join(folder, "bases", base)) + _walk(part("common"))
     for key, value in chosen.items():
         if value is True:
-            parts += _walk(os.path.join(folder, "extras", key))
+            parts += _walk(part("extras", key))
         elif known[key]["type"] == "choice":
-            parts += _walk(os.path.join(folder, "extras", key, value))
+            parts += _walk(os.path.join(part("extras", key), value))
     out, seen, size = {}, {}, 0
 
     def put(path, data, replace=False):

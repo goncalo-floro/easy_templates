@@ -79,6 +79,14 @@ class ProjectTest(Base):
             self.create("Olá")
         self.assertFalse(os.path.exists(os.path.join(self.create("Outro", base="web"), "src", "asas.gd")))
 
+    def test_a_base_with_its_own_parts(self):
+        put(self.source, {"common@web/web.txt": "só na web", "extras/voar@web/.gitkeep": "", "extras/cor@web/azul/azul.css": "azul"})
+        files = tools.plan(self.source, tools.read(self.source), "Teste", base="web", options={"voar": True, "cor": "azul"})
+        self.assertEqual(set(files), {"src/index.html", "web.txt", "azul.css", ".easytp.json"})
+        files = tools.plan(self.source, tools.read(self.source), "Teste", base="godot", options={"voar": True})
+        self.assertIn("src/asas.gd", files)
+        self.assertNotIn("web.txt", files)
+
     def test_files_from_the_interface(self):
         self.install()
         path = self.create(files={"src/jogo.gd": "{{nome}}", "assets/sprites/b.png": {"base64": base64.b64encode(PNG).decode()}, "solto.txt": "x"})

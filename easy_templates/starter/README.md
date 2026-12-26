@@ -24,7 +24,7 @@ easytp TOOL_ID new "Teste"   # cria um projeto sem interface
 | `common/` | Opcional. Vai também para o projeto, seja qual for a base |
 | `extras/notes/` | Só entra se a opção `notes` estiver ligada. Há uma pasta por cada opção de sim ou não. Numa escolha, é `extras/opção/valor/` |
 
-Podes ter várias bases, por exemplo uma para Godot e outra para Unity, e a pessoa escolhe. Se só houver uma, não se pergunta nada.
+Podes ter várias bases, por exemplo uma para Godot e outra para Unity, e a pessoa escolhe. Se só houver uma, não se pergunta nada. Para uma base levar coisas diferentes, põe `@base` no fim da pasta: `common@unity/` ou `extras/notes@unity/` entram em vez das normais.
 
 Nos ficheiros de texto podes escrever `{{nome}}`, `{{slug}}`, `{{descricao}}`, `{{data}}`, `{{ano}}` e o nome de qualquer opção, como `{{message}}`.
 
