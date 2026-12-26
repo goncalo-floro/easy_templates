@@ -1,9 +1,9 @@
 """Subferramentas: pastas com um tool.json que sabem criar um tipo de projeto.
 
-tool.json             nome, versão, motores e opções
+tool.json             nome, versão, bases e opções
 ui/index.html         a interface própria (opcional); sem ela, a app faz um formulário com as opções
-engines/<motor>/      o projeto já feito, copiado tal e qual
-assets/               vai para assets/ do projeto, seja qual for o motor
+bases/<base>/         o projeto já feito, copiado tal e qual. Pode haver várias, por exemplo uma por motor de jogo
+common/               vai também para o projeto, seja qual for a base (opcional)
 extras/<opção>/       só entra quando essa opção está ligada
 
 A ferramenta decide o que criar. Quem escreve no disco é sempre o Easy Templates.
@@ -30,7 +30,7 @@ FORMAT = 1
 MARK = ".easytp.json"  # fica no projeto, a dizer de onde veio
 APPROVED = "https://raw.githubusercontent.com/goncalo-floro/easy-templates-tools/HEAD/tools.json"
 MAX_FILES, MAX_BYTES = 5000, 200 * 1024 * 1024
-RESERVED_OPTIONS = {"in", "desc", "engine", "git", "open", "help", "nome", "slug", "descricao", "data", "ano"}
+RESERVED_OPTIONS = {"in", "desc", "base", "git", "open", "help", "nome", "slug", "descricao", "data", "ano"}
 _ID = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+")
 _ESCAPED = (".json", ".toml", ".godot", ".tscn", ".tres", ".gd", ".cs", ".js", ".py")
@@ -106,17 +106,17 @@ def read(folder):
     tool_id = data.get("id")
     if not isinstance(tool_id, str) or not _ID.fullmatch(tool_id) or len(tool_id) > 40:
         _bad("id")
-    engines, options = data.get("engines"), data.get("options", {})
-    if not isinstance(engines, dict) or not engines:
-        _bad("engines")
-    for key in engines:
-        if not _ID.fullmatch(key) or not os.path.isdir(os.path.join(folder, "engines", key)):
-            _bad(f"engines.{key}")
+    bases, options = data.get("bases"), data.get("options", {})
+    if not isinstance(bases, dict) or not bases:
+        _bad("bases")
+    for key in bases:
+        if not _ID.fullmatch(key) or not os.path.isdir(os.path.join(folder, "bases", key)):
+            _bad(f"bases.{key}")
     if not isinstance(options, dict):
         _bad("options")
     return {"id": tool_id, "name": _text(data.get("name"), "name", 60), "version": _text(data.get("version"), "version", 20),
             "description": _text(data.get("description"), "description", 300, False),
-            "engines": {k: _text(v, f"engines.{k}") for k, v in engines.items()},
+            "bases": {k: _text(v, f"bases.{k}") for k, v in bases.items()},
             "options": [_option(k, v) for k, v in options.items()],
             "ui": os.path.isfile(os.path.join(folder, "ui", "index.html"))}
 
@@ -287,7 +287,7 @@ def unpack(data, folder):
 
 
 # ---------- criar um projeto ----------
-def _walk(root, inside=""):
+def _walk(root):
     """[(caminho no projeto, ficheiro)], sem ligações nem pastas .git."""
     out = []
     for base, folders, files in os.walk(root):
@@ -295,7 +295,7 @@ def _walk(root, inside=""):
         for name in sorted(files):
             path = os.path.join(base, name)
             if name != ".DS_Store" and not os.path.islink(path):
-                out.append((("/".join([inside] * bool(inside) + os.path.relpath(path, root).split(os.sep))), path))
+                out.append((os.path.relpath(path, root).replace(os.sep, "/"), path))
     return out
 
 
@@ -309,11 +309,11 @@ def _content(value, path):
         raise TemplateError(tr("{what}: conteúdo inválido.", what=path)) from None
 
 
-def plan(folder, tool, name, description="", engine=None, options=None, files=None):
+def plan(folder, tool, name, description="", base=None, options=None, files=None):
     """{caminho: conteúdo} de tudo o que vai ser criado."""
-    engine = engine or next(iter(tool["engines"]))
-    if engine not in tool["engines"]:
-        raise TemplateError(tr("Esta ferramenta não tem o motor “{name}”.", name=engine))
+    base = base or next(iter(tool["bases"]))
+    if base not in tool["bases"]:
+        raise TemplateError(tr("Esta ferramenta não tem a base “{name}”.", name=base))
     options, files = options or {}, files or {}
     known = {o["id"]: o for o in tool["options"]}
     if not isinstance(options, dict) or not isinstance(files, dict) or set(options) - set(known):
@@ -321,7 +321,7 @@ def plan(folder, tool, name, description="", engine=None, options=None, files=No
     chosen = {k: check_value(o, options.get(k, o["default"])) for k, o in known.items()}
     values = {**variables(name, description), **{k: str(v).lower() if isinstance(v, bool) else str(v) for k, v in chosen.items()}}
 
-    parts = _walk(os.path.join(folder, "engines", engine)) + _walk(os.path.join(folder, "assets"), "assets")
+    parts = _walk(os.path.join(folder, "bases", base)) + _walk(os.path.join(folder, "common"))
     for key, value in chosen.items():
         if value is True:
             parts += _walk(os.path.join(folder, "extras", key))
@@ -352,20 +352,18 @@ def plan(folder, tool, name, description="", engine=None, options=None, files=No
                 pass  # não é texto: fica como está
         put(render(path, values), data)
     for path, value in files.items():
-        if not path.startswith(("src/", "assets/")):
-            raise TemplateError(tr("A interface só pode criar ficheiros em src/ e assets/."))
         put(path, _content(value, path), replace=True)
     for path in seen:  # o mesmo nome não pode ser um ficheiro e uma pasta
         pieces = path.split("/")
         for i in range(1, len(pieces)):
             if "/".join(pieces[:i]) in seen:
                 raise TemplateError(tr("Há dois ficheiros para o mesmo sítio: {what}", what=path))
-    put(MARK, (json.dumps({"tool": tool["id"], "version": tool["version"], "engine": engine, "options": chosen},
+    put(MARK, (json.dumps({"tool": tool["id"], "version": tool["version"], "base": base, "options": chosen},
                           ensure_ascii=False, indent=2) + "\n").encode("utf-8"), replace=True)
     return out
 
 
-def create(folder, tool, parent, name, description="", engine=None, options=None, files=None, git=False):
+def create(folder, tool, parent, name, description="", base=None, options=None, files=None, git=False):
     name = check_name((name or "").strip())
 
     def write(work):
@@ -374,7 +372,7 @@ def create(folder, tool, parent, name, description="", engine=None, options=None
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with open(target, "xb") as file:
                 file.write(data)
-    contents = plan(folder, tool, name, description or "", engine, options, files)
+    contents = plan(folder, tool, name, description or "", base, options, files)
     return build(parent, name, write, git)
 
 

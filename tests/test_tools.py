@@ -32,13 +32,13 @@ def read(*path):
 
 
 def manifest(**changes):
-    return json.dumps({"easytp": 1, "id": "jogo", "name": {"pt": "Jogo", "en": "Game"}, "version": "1", "engines": {"godot": "Godot", "web": "Web"},
+    return json.dumps({"easytp": 1, "id": "jogo", "name": {"pt": "Jogo", "en": "Game"}, "version": "1", "bases": {"godot": "Godot", "web": "Web"},
                        "options": {"vidas": {"type": "number", "name": "Vidas", "min": 1, "max": 9, "default": 3}, "voar": {"name": "Voar"},
                                    "cor": {"type": "choice", "name": "Cor", "choices": {"azul": "Azul", "verde": "Verde"}}}, **changes})
 
 
-FILES = {"tool.json": manifest(), "ui/index.html": "<p>olá</p>", "engines/godot/src/jogo.gd": 'var nome = "{{nome}}" # {{vidas}} {{cor}} {{voar}} {{outra}}',
-         "engines/godot/src/boneco.png": PNG, "engines/web/src/index.html": "{{nome}}", "assets/sprites/a.png": PNG, "extras/voar/src/asas.gd": "asas"}
+FILES = {"tool.json": manifest(), "ui/index.html": "<p>olá</p>", "bases/godot/src/jogo.gd": 'var nome = "{{nome}}" # {{vidas}} {{cor}} {{voar}} {{outra}}',
+         "bases/godot/src/boneco.png": PNG, "bases/web/src/index.html": "{{nome}}", "common/assets/sprites/a.png": PNG, "extras/voar/src/asas.gd": "asas"}
 
 
 def package(files, top="repo-abc/"):
@@ -66,7 +66,7 @@ class Base(unittest.TestCase):
 
 
 class ProjectTest(Base):
-    def test_code_and_assets_go_to_their_folders(self):
+    def test_base_common_and_extras_together(self):
         self.install()
         path = self.create('Olá', options={"voar": True, "vidas": 5})
         self.assertEqual(sorted(os.listdir(path)), [".easytp.json", "assets", "src"])
@@ -76,13 +76,14 @@ class ProjectTest(Base):
         self.assertEqual(json.loads(read(path, ".easytp.json"))["options"], {"vidas": 5, "voar": True, "cor": "azul"})
         with self.assertRaises(TemplateError):
             self.create("Olá")
-        self.assertFalse(os.path.exists(os.path.join(self.create("Outro", engine="web"), "src", "asas.gd")))
+        self.assertFalse(os.path.exists(os.path.join(self.create("Outro", base="web"), "src", "asas.gd")))
 
     def test_files_from_the_interface(self):
         self.install()
-        path = self.create(files={"src/jogo.gd": "{{nome}}", "assets/sprites/b.png": {"base64": base64.b64encode(PNG).decode()}})
+        path = self.create(files={"src/jogo.gd": "{{nome}}", "assets/sprites/b.png": {"base64": base64.b64encode(PNG).decode()}, "solto.txt": "x"})
+        self.assertEqual(read(path, "solto.txt"), b"x")
         self.assertEqual((read(path, "src", "jogo.gd"), read(path, "assets", "sprites", "b.png")), (b"{{nome}}", PNG))
-        for i, bad in enumerate([{"main.py": ""}, {"src/../../fora": ""}, {"src/.git/config": ""}, {"assets/a": {"base64": "*"}}, {"assets/a": 3}, {"src/con.txt": ""},
+        for i, bad in enumerate([{"": ""}, {"src/../../fora": ""}, {"src/.git/config": ""}, {"assets/a": {"base64": "*"}}, {"assets/a": 3}, {"src/con.txt": ""},
                                  {"src//a": ""}, {"src/x": "", "src/x/y": ""}, {"/src/a": ""}, {"src/a\\b": ""}]):
             with self.assertRaises(TemplateError, msg=bad):
                 self.create(f"mau{i}", files=bad)
@@ -94,7 +95,7 @@ class ProjectTest(Base):
             with self.assertRaises(TemplateError, msg=bad):
                 self.create(options=bad)
         with self.assertRaises(TemplateError):
-            self.create(engine="unity")
+            self.create(base="unity")
 
     def test_two_parts_never_fight_for_a_file(self):
         put(self.source, {"extras/voar/src/JOGO.gd": "x"})
@@ -145,7 +146,7 @@ class InstallTest(Base):
                 self.tools.resolve(text)
 
     def test_bad_manifests(self):
-        for change in ({"id": "Jogo"}, {"id": "../x"}, {"name": ""}, {"engines": {}}, {"engines": {"unity": "Unity"}}, {"options": {"git": {"name": "x"}}},
+        for change in ({"id": "Jogo"}, {"id": "../x"}, {"name": ""}, {"bases": {}}, {"bases": {"unity": "Unity"}}, {"options": {"git": {"name": "x"}}},
                        {"options": {"a": {"name": "x", "type": "date"}}}, {"options": {"a": {"name": "x", "default": 3}}}, {"options": []}, {"version": None}):
             put(self.source, {"tool.json": manifest(**change)})
             with self.assertRaises(TemplateError, msg=change):
@@ -166,14 +167,14 @@ class ToolCommandTest(Base):
         self.assertIn('O meu "RPG"', self.run_cli("tools")[1])
         self.assertIn("--message TEXTO", self.run_cli("o-meu-rpg", "help")[1])
         self.assertEqual(self.run_cli("o-meu-rpg", "new", "P", "--in", self.dir, "--notes", "--message", "Oi")[0], 0)
-        self.assertIn(b'"Oi"', read(self.dir, "P", "src", "main.gd"))
-        self.assertEqual(sorted(os.listdir(os.path.join(self.dir, "P"))), [".easytp.json", ".gitignore", "README.md", "assets", "project.godot", "src"])
+        self.assertEqual(read(self.dir, "P", "message.txt"), b"Oi\n")
+        self.assertEqual(sorted(os.listdir(os.path.join(self.dir, "P"))), [".easytp.json", "NOTES.md", "README.md", "images", "message.txt"])
         self.assertTrue(os.path.isfile(os.path.join(self.dir, "easytp-o-meu-rpg", ".github", "workflows", "verificar.yml")))
 
     def test_commands(self):
         self.assertEqual(self.run_cli("install", self.source)[0], 0)
         self.assertIn("jogo.gd", self.run_cli("jogo", "new", "X", "--dry-run")[1])
-        self.assertEqual(self.run_cli("jogo", "new", "X", "--in", self.dir, "--vidas", "4", "--voar", "--cor", "verde", "--engine", "godot")[0], 0)
+        self.assertEqual(self.run_cli("jogo", "new", "X", "--in", self.dir, "--vidas", "4", "--voar", "--cor", "verde", "--base", "godot")[0], 0)
         self.assertIn(b"4 verde true", read(self.dir, "X", "src", "jogo.gd"))
         for bad, code in ((("jogo", "new"), 2), (("jogo", "new", "Y", "--vidas", "muitas"), 2), (("jogo", "voar"), 1), (("jgo",), 1), (("install", "ana/jogo"), 1), (("uninstall", "jogo"), 1)):
             self.assertEqual(self.run_cli(*bad)[0], code, bad)
@@ -203,10 +204,10 @@ class ToolServerTest(Base):
         self.assertEqual(status, 200)
         self.assertTrue(headers["Content-Security-Policy"].startswith("sandbox allow-scripts"))
         self.assertNotIn("allow-same-origin", headers["Content-Security-Policy"])
-        self.assertEqual(self.get("/tools/jogo/assets/sprites/a.png")[1]["Content-Type"].split(";")[0], "image/png")
+        self.assertEqual(self.get("/tools/jogo/common/assets/sprites/a.png")[1]["Content-Type"].split(";")[0], "image/png")
         put(self.dir, {"segredo.txt": "x"})
         for path in ("/tools/jogo/tool.json", "/tools/jogo/ui/../tool.json", "/tools/jogo/ui/%2e%2e/tool.json", "/tools/jogo/ui/..%2f..%2f..%2fsegredo.txt", "/tools/nada/ui/index.html",
-                     "/tools/..%2f/ui/index.html", "/tools/jogo/ui", "/tools/", "/tools/jogo/engines/godot/src/jogo.gd"):
+                     "/tools/..%2f/ui/index.html", "/tools/jogo/ui", "/tools/", "/tools/jogo/bases/godot/src/jogo.gd"):
             self.assertEqual(self.get(path)[0], 404, path)
         if hasattr(os, "symlink") and os.name != "nt":
             os.symlink(os.path.join(self.dir, "segredo.txt"), os.path.join(self.source, "ui", "atalho.txt"))

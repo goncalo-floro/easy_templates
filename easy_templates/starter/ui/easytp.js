@@ -15,10 +15,10 @@ const easytp = (() => {
   });
 
   /** Pede para criar o projeto. A pessoa ainda escolhe o nome e a pasta no Easy Templates. */
-  async function create({ engine, options = {}, files = {}, name = "" }) {
+  async function create({ base, options = {}, files = {}, name = "" }) {
     const ready = {};
     for (const [path, content] of Object.entries(files)) ready[path] = typeof content === "string" ? content : await base64(content instanceof Blob ? content : new Blob([content]));
-    send({ type: "create", engine, options, files: ready, name });
+    send({ type: "create", base, options, files: ready, name });
   }
   return { ready, create };
 })();

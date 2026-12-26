@@ -120,19 +120,19 @@ def use_tools(page, url, home):
     page.get_by_role("button", name="Criar projeto").click()
     expect(page.locator(".done")).to_contain_text("Projeto criado")
     project = os.path.join(home, "Com interface")
-    with open(os.path.join(project, "assets", "sprites", "player.png"), "rb") as file:
+    with open(os.path.join(project, "images", "photo.png"), "rb") as file:
         assert file.read() == b"\x89PNG\0\1"
-    with open(os.path.join(project, "src", "main.gd"), encoding="utf-8") as file:
+    with open(os.path.join(project, "message.txt"), encoding="utf-8") as file:
         assert "Bom dia" in file.read()
     # Sem ui/, a app faz um formulário com as opções. O comando abre logo a ferramenta.
     shutil.rmtree(os.path.join(made["path"], "ui"))
     page.goto(url + "#ferramenta-exemplo")
-    page.get_by_label("Mensagem no ecrã").fill("Outra")
+    page.get_by_label("Mensagem").fill("Outra")
     page.get_by_label("Juntar um ficheiro de notas").check()
     page.get_by_label("Nome do projeto").fill("Sem interface")
     page.get_by_role("button", name="Criar projeto").click()
     expect(page.locator(".done")).to_contain_text("Projeto criado")
-    assert os.path.exists(os.path.join(home, "Sem interface", "src", "NOTES.md"))
+    assert os.path.exists(os.path.join(home, "Sem interface", "NOTES.md"))
     page.get_by_role("button", name="Voltar às ferramentas").click()
     page.get_by_role("button", name="Remover").click()
     expect(page.locator("#view")).to_contain_text("Ainda não tens ferramentas")

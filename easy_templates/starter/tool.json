@@ -4,13 +4,13 @@
   "name": "TOOL_NAME",
   "version": "0.1.0",
   "description": { "pt": "O que esta ferramenta cria.", "en": "What this tool creates." },
-  "engines": {
-    "godot": "Godot 4"
+  "bases": {
+    "simples": { "pt": "Projeto simples", "en": "Simple project" }
   },
   "options": {
     "message": {
       "type": "text",
-      "name": { "pt": "Mensagem no ecrã", "en": "Message on screen" },
+      "name": { "pt": "Mensagem", "en": "Message" },
       "default": "Olá!"
     },
     "notes": {

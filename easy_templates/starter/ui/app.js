@@ -12,8 +12,8 @@ field("form").addEventListener("submit", event => {
   event.preventDefault();
   const image = field("image").files[0];
   easytp.create({
-    engine: "godot",
+    base: "simples",
     options: { message: field("message").value, notes: field("notes").checked },
-    files: image ? { "assets/sprites/player.png": image } : {}
+    files: image ? { "images/photo.png": image } : {}
   });
 });

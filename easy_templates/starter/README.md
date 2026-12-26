@@ -18,11 +18,13 @@ easytp TOOL_ID new "Teste"   # cria um projeto sem interface
 
 | Pasta | Para que serve |
 |---|---|
-| `tool.json` | Nome, versão, motores e opções |
+| `tool.json` | Nome, versão, bases e opções |
 | `ui/` | A interface, em HTML, CSS e JavaScript. Se a apagares, aparece um formulário com as opções |
-| `engines/godot/` | O projeto já feito. É copiado tal e qual |
-| `assets/` | Imagens, sons e letras. Vão para `assets/` do projeto |
+| `bases/simples/` | O projeto já feito, com as pastas que quiseres. É copiado tal e qual |
+| `common/` | Opcional. Vai também para o projeto, seja qual for a base |
 | `extras/notes/` | Só entra se a opção `notes` estiver ligada. Há uma pasta por cada opção de sim ou não |
+
+Podes ter várias bases, por exemplo uma para Godot e outra para Unity, e a pessoa escolhe. Se só houver uma, não se pergunta nada.
 
 Nos ficheiros de texto podes escrever `{{nome}}`, `{{slug}}`, `{{descricao}}`, `{{data}}`, `{{ano}}` e o nome de qualquer opção, como `{{message}}`.
 
@@ -33,13 +35,13 @@ Nos ficheiros de texto podes escrever `{{nome}}`, `{{slug}}`, `{{descricao}}`, `
 ```js
 const { tool, lang } = await easytp.ready;
 easytp.create({
-  engine: "godot",
+  base: "simples",
   options: { message: "Olá" },
-  files: { "src/levels/1.json": "...", "assets/sprites/player.png": ficheiro }
+  files: { "notes/first.txt": "...", "images/photo.png": ficheiro }
 });
 ```
 
-Em `files` podes pôr textos ou ficheiros escolhidos pela pessoa, e só em `src/` e `assets/`. Um ficheiro com o mesmo nome substitui o do motor. A interface não tem internet nem `localStorage`, por isso leva tudo o que precisa dentro da pasta. Pode usar também as imagens de `../assets/`.
+Em `files` podes pôr textos ou ficheiros escolhidos pela pessoa. Um ficheiro com o mesmo nome substitui o da base. A interface não tem internet nem `localStorage`, por isso leva tudo o que precisa dentro da pasta. Pode usar também as imagens de `../common/`.
 
 ## Partilhar
 

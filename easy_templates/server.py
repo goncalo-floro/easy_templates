@@ -108,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
                   f"script-src {here} 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src {here} 'unsafe-inline'; form-action 'none'; frame-ancestors {here}")
         try:
             _, _, tool_id, *inside = [urllib.parse.unquote(p) for p in path.split("/")]
-            if len(inside) < 2 or inside[0] not in ("ui", "assets"):
+            if len(inside) < 2 or inside[0] not in ("ui", "common"):
                 raise TemplateError("")
             root = os.path.realpath(self.server.tools.folder(tool_id))
             target = os.path.realpath(os.path.join(root, *map(check_name, inside)))
@@ -201,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_tool_create(self, data):
         tool = self.server.tools.get(data["id"])
         result = tools.create(self.server.tools.folder(data["id"]), tool, data["parent"], data["name"], data.get("description", ""),
-                              data.get("engine"), data.get("options"), data.get("files"), bool(data.get("git")))
+                              data.get("base"), data.get("options"), data.get("files"), bool(data.get("git")))
         self.server.created.add(result["path"])
         return result
 

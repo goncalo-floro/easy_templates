@@ -389,7 +389,7 @@ function openTool(tool) {
   const head = el("div", { className: "head" }, el("h1", {}, tool.name), back);
   let request = { options: {} };
 
-  const engine = el("select", {}, Object.entries(tool.engines).map(([id, label]) => new Option(label, id)));
+  const base = el("select", {}, Object.entries(tool.bases).map(([id, label]) => new Option(label, id)));
   const fields = tool.ui ? [] : tool.options.map(o => {
     const input = o.type === "choice" ? el("select", {}, Object.entries(o.choices).map(([id, label]) => new Option(label, id)))
       : el("input", o.type === "bool" ? { type: "checkbox", checked: o.default } : o.type === "number" ? { type: "number", step: "any", ...("min" in o && { min: o.min }), ...("max" in o && { max: o.max }) } : { type: "text", maxLength: 1000 });
@@ -403,14 +403,14 @@ function openTool(tool) {
     event.preventDefault();
     error.textContent = ""; done.replaceChildren(); submit.disabled = true;
     try {
-      const r = await api("tool_create", { ...request, ...(!tool.ui && { engine: engine.value }), id: tool.id, name: name.value, parent: parent.value, git: git.checked });
+      const r = await api("tool_create", { ...request, ...(!tool.ui && { base: base.value }), id: tool.id, name: name.value, parent: parent.value, git: git.checked });
       remember.set("parent", parent.value.trim());
       done.replaceChildren(el("div", { className: "done", role: "status" }, el("strong", {}, tr("Projeto criado")), el("span", {}, r.path), r.warning && el("span", {}, r.warning),
         el("div", {}, button(tr("Abrir pasta"), attempt(() => api("open", { path: r.path }))))));
       done.scrollIntoView({ block: "nearest" });
     } catch (e) { error.textContent = e.message; }
     submit.disabled = false;
-  } }, !tool.ui && Object.keys(tool.engines).length > 1 && el("label", { className: "field" }, tr("Motor"), engine), fields,
+  } }, !tool.ui && Object.keys(tool.bases).length > 1 && el("label", { className: "field" }, tr("Base"), base), fields,
   el("label", { className: "field" }, tr("Nome do projeto"), name), folderField(tr("Criar em"), parent, () => {}),
   el("label", { className: "check" }, git, tr("Iniciar repositório Git")), error,
   el("div", { className: "row" }, submit, tool.ui && button(tr("Voltar atrás"), () => { form.hidden = true; frame.hidden = false; }, "plain")), done);
@@ -423,7 +423,7 @@ function openTool(tool) {
       if (event.source !== frame.contentWindow || m?.easytp !== 1) return;
       if (m.type === "ready") frame.contentWindow.postMessage({ easytp: 1, type: "init", tool, lang: I18N.lang }, "*");
       if (m.type !== "create") return;
-      request = { engine: m.engine, options: m.options, files: m.files };
+      request = { base: m.base, options: m.options, files: m.files };
       if (typeof m.name === "string" && m.name) name.value = m.name.slice(0, 120);
       error.textContent = ""; done.replaceChildren();
       frame.hidden = true; form.hidden = false;

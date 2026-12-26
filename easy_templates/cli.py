@@ -509,7 +509,7 @@ class Cli:
             raise TemplateError(L(f"“{tool_id}” não tem o comando “{action}”. Vê os que há com {NAME} {tool_id} help.",
                                   f"“{tool_id}” has no “{action}” command. See them with {NAME} {tool_id} help."))
         p.add_argument("project", nargs="?")
-        for flag in ("--in", "--desc", "--engine"):
+        for flag in ("--in", "--desc", "--base"):
             p.add_argument(flag, dest="_" + flag[2:])
         for flag in ("--git", "--open", "--dry-run"):
             p.add_argument(flag, dest="_" + flag[2:].replace("-", "_"), action="store_true")
@@ -529,9 +529,9 @@ class Cli:
         parent, folder = os.path.abspath(os.path.expanduser(a["_in"] or os.getcwd())), self.tools.folder(tool_id)
         if a["_dry_run"]:
             print(os.path.join(parent, name.strip()) + os.sep)
-            print("\n".join(editor.lines(folders(plan(folder, tool, name.strip(), a["_desc"] or "", a["_engine"], options)))))
+            print("\n".join(editor.lines(folders(plan(folder, tool, name.strip(), a["_desc"] or "", a["_base"], options)))))
             return print("\n" + L("Foi só uma simulação: não criei nada.", "This was only a preview: nothing was created."))
-        result = create(folder, tool, parent, name, a["_desc"] or "", a["_engine"], options, git=a["_git"])
+        result = create(folder, tool, parent, name, a["_desc"] or "", a["_base"], options, git=a["_git"])
         print(tr("Projeto criado") + ": " + result["path"])
         if result["warning"]:
             print(result["warning"], file=sys.stderr)
@@ -544,7 +544,7 @@ class Cli:
         table([(f"{NAME} {tool['id']}", L("Abrir a interface", "Open the interface")),
                (f"{NAME} {tool['id']} new {L('NOME', 'NAME')} [{L('opções', 'options')}]", L("Criar um projeto", "Create a project"))])
         rows = [(L(*IN), L("Pasta onde criar", "Where to create it")), ("--desc " + L("TEXTO", "TEXT"), tr("Descrição do projeto")),
-                ("--engine", ", ".join(tool["engines"])), ("--git", tr("Iniciar repositório Git")), ("--open", L("Abrir a pasta no fim", "Open the folder when done")),
+                ("--base", ", ".join(tool["bases"])), ("--git", tr("Iniciar repositório Git")), ("--open", L("Abrir a pasta no fim", "Open the folder when done")),
                 ("--dry-run", L("Mostrar o que ia criar, sem criar nada", "Show what would be created, without creating it"))]
         for o in tool["options"]:
             on = o["default"] is True

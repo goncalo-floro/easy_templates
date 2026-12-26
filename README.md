@@ -62,7 +62,7 @@ Aparece na tua língua: português, inglês, espanhol, francês ou alemão.
 <details>
 <summary><b>Ferramentas: projetos já feitos, com interface própria</b></summary>
 
-Uma ferramenta cria um tipo de projeto pronto a usar, com o código em `src/` e as imagens e os sons em `assets/`. Existem na app e no terminal, mas ainda não no site.
+Uma ferramenta cria um tipo de projeto pronto a usar. Cada uma decide as pastas e o que lá vai dentro. Existem na app e no terminal, mas ainda não no site.
 
 ```bash
 easytp install utilizador/repositorio   # instala do GitHub
