@@ -130,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": tr("Não encontrado.")}, 404)
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if not 0 <= size <= (MAX_TOOL_BODY if self.path == "/api/tool_create" else MAX_BODY):
+            if not 0 <= size <= (MAX_TOOL_BODY if self.path in ("/api/tool_create", "/api/tool_save") else MAX_BODY):
                 self.close_connection = True
                 raise TemplateError(tr("O pedido é demasiado grande."))
             data = json.loads(self.rfile.read(size) or b"{}")
@@ -196,6 +196,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_tool_remove(self, data):
         self.server.tools.remove(data["id"])
+        return {}
+
+    def api_tool_draft(self, data):
+        return {"draft": self.server.tools.draft(data["id"])}
+
+    def api_tool_save(self, data):
+        self.server.tools.save_draft(data["id"], data["draft"])
         return {}
 
     def api_tool_create(self, data):

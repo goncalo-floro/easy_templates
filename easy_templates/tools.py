@@ -193,6 +193,27 @@ class Tools:
             return {"kind": "repo", "repo": what, "ref": "HEAD"}
         raise TemplateError(tr("Escreve o nome de uma ferramenta, utilizador/repositório, ou o caminho de uma pasta."))
 
+    # O que se estava a fazer em cada ferramenta. Fica mesmo que ela seja removida.
+    def _draft(self, tool_id):
+        self.folder(tool_id)
+        return os.path.join(self.root, tool_id + ".draft")
+
+    def draft(self, tool_id):
+        try:
+            with open(self._draft(tool_id), encoding="utf-8") as file:
+                return file.read()
+        except (OSError, UnicodeDecodeError):
+            return ""
+
+    def save_draft(self, tool_id, text):
+        if not isinstance(text, str):
+            raise TemplateError(tr("Pedido inválido."))
+        path = self._draft(tool_id)
+        temp = path + "." + secrets.token_hex(4)
+        with open(temp, "w", encoding="utf-8", newline="") as file:
+            file.write(text)
+        os.replace(temp, path)
+
     def _allowed(self, tool):
         if tool["id"] in self.reserved:
             raise TemplateError(tr("Uma ferramenta não se pode chamar “{name}”: já é um comando.", name=tool["id"]))

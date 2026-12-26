@@ -20,5 +20,7 @@ const easytp = (() => {
     for (const [path, content] of Object.entries(files)) ready[path] = typeof content === "string" ? content : await base64(content instanceof Blob ? content : new Blob([content]));
     send({ type: "create", base, options, files: ready, name });
   }
-  return { ready, create };
+  /** Guarda um rascunho (um texto). Da próxima vez que se abrir a ferramenta, vem em (await easytp.ready).draft. */
+  const save = draft => send({ type: "save", draft: String(draft) });
+  return { ready, create, save };
 })();

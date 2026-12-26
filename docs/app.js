@@ -421,7 +421,8 @@ function openTool(tool) {
     const listen = event => {
       const m = event.data;
       if (event.source !== frame.contentWindow || m?.easytp !== 1) return;
-      if (m.type === "ready") frame.contentWindow.postMessage({ easytp: 1, type: "init", tool, lang: I18N.lang }, "*");
+      if (m.type === "ready") return void api("tool_draft", { id: tool.id }).then(r => r.draft, () => "").then(draft => frame.contentWindow?.postMessage({ easytp: 1, type: "init", tool, lang: I18N.lang, draft }, "*"));
+      if (m.type === "save") return void api("tool_save", { id: tool.id, draft: m.draft }).catch(e => toast(tr("Não consegui guardar o rascunho: {what}", { what: e.message })));
       if (m.type !== "create") return;
       request = { base: m.base, options: m.options, files: m.files };
       if (typeof m.name === "string" && m.name) name.value = m.name.slice(0, 120);

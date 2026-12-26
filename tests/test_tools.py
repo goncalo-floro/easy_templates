@@ -114,6 +114,19 @@ class InstallTest(Base):
         self.tools.remove("jogo")
         self.assertEqual((self.tools.list(), os.path.exists(os.path.join(self.source, "tool.json"))), (([], []), True))
 
+    def test_drafts(self):
+        self.install()
+        self.assertEqual(self.tools.draft("jogo"), "")
+        self.tools.save_draft("jogo", "olá\r\n")
+        self.tools.save_draft("jogo", "olá 2")
+        self.assertEqual((self.tools.draft("jogo"), sorted(os.listdir(self.root)), len(self.tools.list()[0])), ("olá 2", ["jogo.draft", "jogo.json"], 1))
+        for bad in ("../x", "nada", None):
+            with self.assertRaises(TemplateError):
+                self.tools.save_draft(bad, "x")
+        self.tools.remove("jogo")
+        self.install()
+        self.assertEqual(self.tools.draft("jogo"), "olá 2")
+
     def test_from_github(self):
         source = {"kind": "repo", "repo": "ana/jogo", "ref": "HEAD"}
         with mock.patch.object(tools, "download", return_value=package(FILES)) as download:

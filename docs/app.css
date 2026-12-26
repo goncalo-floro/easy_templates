@@ -129,4 +129,5 @@ dialog .folders button:hover { background: var(--pick); }
   .new, .creator, .group { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .list > li { grid-template-columns: minmax(0, 1fr); }
   .item { grid-template-columns: auto minmax(0, 1fr); } .item .note, .item .acts { grid-column: 2; justify-content: start; flex-wrap: wrap; }
 }
-iframe.tool { display: block; width: 100%; height: calc(100dvh - 13rem); min-height: 24rem; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
+main:has(iframe.tool:not([hidden])) { max-width: none; padding: .7rem 1rem 1rem; }
+iframe.tool { display: block; width: 100%; height: calc(100dvh - 8.5rem); min-height: 24rem; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }

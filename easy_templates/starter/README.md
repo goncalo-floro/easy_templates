@@ -41,6 +41,8 @@ easytp.create({
 });
 ```
 
+Para não se perder o que a pessoa está a fazer, chama `easytp.save(texto)`. Da próxima vez, esse texto vem em `(await easytp.ready).draft`.
+
 Em `files` podes pôr textos ou ficheiros escolhidos pela pessoa. Um ficheiro com o mesmo nome substitui o da base. A interface não tem internet nem `localStorage`, por isso leva tudo o que precisa dentro da pasta. Pode usar também as imagens de `../common/` e `../extras/`.
 
 ## Partilhar

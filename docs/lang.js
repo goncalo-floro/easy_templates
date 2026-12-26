@@ -242,5 +242,6 @@ const TEXTS = {
  "Queres fazer uma ferramenta?": ["Want to make a tool?", "¿Quieres hacer una herramienta?", "Tu veux créer un outil ?", "Willst du ein Werkzeug bauen?"],
  "Começa pelo modelo": ["Start from the template", "Empieza por el modelo", "Pars du modèle", "Fang mit der Vorlage an"],
  "e depois": ["and then", "y después", "puis", "und danach"],
- "pede para entrar na lista": ["ask to join the list", "pide entrar en la lista", "demande à rejoindre la liste", "bitte um Aufnahme in die Liste"]
+ "pede para entrar na lista": ["ask to join the list", "pide entrar en la lista", "demande à rejoindre la liste", "bitte um Aufnahme in die Liste"],
+ "Não consegui guardar o rascunho: {what}": ["Couldn't save the draft: {what}", "No he podido guardar el borrador: {what}", "Impossible d'enregistrer le brouillon : {what}", "Entwurf konnte nicht gespeichert werden: {what}"]
 };
