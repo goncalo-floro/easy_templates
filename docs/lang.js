@@ -247,5 +247,14 @@ const TEXTS = {
  "Não encontro o ficheiro {what}.": ["I can't find the file {what}.", "No encuentro el archivo {what}.", "Fichier introuvable : {what}.", "Datei nicht gefunden: {what}."],
  "Escolher ficheiro": ["Choose a file", "Elegir archivo", "Choisir un fichier", "Datei auswählen"],
  "Escolher ficheiros": ["Choose files", "Elegir archivos", "Choisir des fichiers", "Dateien auswählen"],
- "Não há aqui ficheiros destes: {what}": ["No files of this kind here: {what}", "Aquí no hay archivos de este tipo: {what}", "Aucun fichier de ce type ici : {what}", "Keine Dateien dieser Art hier: {what}"]
+ "Não há aqui ficheiros destes: {what}": ["No files of this kind here: {what}", "Aquí no hay archivos de este tipo: {what}", "Aucun fichier de ce type ici : {what}", "Keine Dateien dieser Art hier: {what}"],
+ "O GitHub só responde a alguns pedidos por hora. Tenta daqui a um bocado.": ["GitHub only answers a few requests per hour. Try again in a while.", "GitHub solo responde a unas pocas peticiones por hora. Inténtalo dentro de un rato.", "GitHub ne répond qu'à quelques demandes par heure. Réessaie dans un moment.", "GitHub beantwortet nur wenige Anfragen pro Stunde. Versuch es später noch einmal."],
+ "Escreve o nome de uma ferramenta, ou utilizador/repositório.": ["Type the name of a tool, or user/repository.", "Escribe el nombre de una herramienta, o usuario/repositorio.", "Écris le nom d'un outil, ou utilisateur/dépôt.", "Gib den Namen eines Werkzeugs oder Benutzer/Repository ein."],
+ "Arrasta para aqui": ["Drag here", "Arrastra aquí", "Glisse ici", "Hierher ziehen"],
+ "ficheiros ou uma pasta": ["files or a folder", "archivos o una carpeta", "des fichiers ou un dossier", "Dateien oder einen Ordner"],
+ "Os ficheiros não saem do teu computador.": ["Your files never leave your computer.", "Los archivos no salen de tu ordenador.", "Tes fichiers ne quittent pas ton ordinateur.", "Deine Dateien verlassen deinen Computer nicht."],
+ "Voltar a usar os teus ficheiros?": ["Use your files again?", "¿Volver a usar tus archivos?", "Réutiliser tes fichiers ?", "Deine Dateien wieder verwenden?"],
+ "Este trabalho usa ficheiros do teu computador. O browser precisa que os autorizes outra vez.": ["This work uses files from your computer. The browser needs you to allow them again.", "Este trabajo usa archivos de tu ordenador. El navegador necesita que los autorices otra vez.", "Ce travail utilise des fichiers de ton ordinateur. Le navigateur a besoin que tu les autorises à nouveau.", "Diese Arbeit nutzt Dateien von deinem Computer. Der Browser braucht erneut deine Erlaubnis."],
+ "Autorizar": ["Allow", "Autorizar", "Autoriser", "Erlauben"],
+ "Agora não": ["Not now", "Ahora no", "Pas maintenant", "Nicht jetzt"]
 };

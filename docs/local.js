@@ -93,13 +93,14 @@ const Local = (() => {
   // ---------- pasta escolhida ----------
   const canPick = "showDirectoryPicker" in window;
   let folder = null; // FileSystemDirectoryHandle, ou lista de ficheiros nos browsers sem acesso a pastas
-  function database(mode, use) {
+  function database(mode, use, name = "folders") {
     return new Promise((resolve, reject) => {
-      const open = indexedDB.open("easy-templates", 1);
-      open.onupgradeneeded = () => open.result.createObjectStore("folders");
+      const open = indexedDB.open("easy-templates", 2);
+      open.onupgradeneeded = () => { for (const s of ["folders", "files", "drafts"]) if (!open.result.objectStoreNames.contains(s)) open.result.createObjectStore(s); };
       open.onerror = () => reject(open.error);
       open.onsuccess = () => {
-        const request = use(open.result.transaction("folders", mode).objectStore("folders"));
+        let request;
+        try { request = use(open.result.transaction(name, mode).objectStore(name)); } catch (error) { open.result.close(); return reject(error); }
         request.onsuccess = () => { resolve(request.result); open.result.close(); };
         request.onerror = () => { reject(request.error); open.result.close(); };
       };
@@ -166,13 +167,21 @@ const Local = (() => {
     const project = checkName((name || "").trim());
     const template = (await templates()).templates.find(t => t.source === source && t.id === id) || fail("Este template já não existe.");
     const tree = renderTree(template.tree, projectValues(project, (description || "").trim()));
+    return deliver(project, tree, gitkeep);
+  }
+  /** A pasta onde vai ficar um projeto novo, se este browser deixar escolher pastas. */
+  async function needPlace(project) {
+    if (!canPick) return null;
+    const parent = await needFolder();
+    if (await exists(parent, project)) fail("Já existe “{name}” nessa pasta. Escolhe outro nome.", { name: project });
+    return parent;
+  }
+  async function deliver(project, tree, gitkeep) {
     if (!canPick) {
       download(zip(project, tree, gitkeep), project + ".zip");
       return { path: project + ".zip", zip: true };
     }
-    const parent = await needFolder();
-    if (await exists(parent, project)) fail("Já existe “{name}” nessa pasta. Escolhe outro nome.", { name: project });
-    const target = await parent.getDirectoryHandle(project, { create: true });
+    const parent = await needPlace(project), target = await parent.getDirectoryHandle(project, { create: true });
     try { await write(tree, target, gitkeep); }
     catch (error) {
       await parent.removeEntry(project, { recursive: true }).catch(() => {}); // foi criada agora: não deixa nada a meio
@@ -189,7 +198,7 @@ const Local = (() => {
     const walk = (nodes, path) => {
       entries.push([encode(path), new Uint8Array()]);
       if (!nodes.length && gitkeep) entries.push([encode(path + ".gitkeep"), new Uint8Array()]);
-      for (const n of nodes) n.type === "dir" ? walk(n.children, path + n.name + "/") : entries.push([encode(path + n.name), encode(n.content)]);
+      for (const n of nodes) n.type === "dir" ? walk(n.children, path + n.name + "/") : entries.push([encode(path + n.name), typeof n.content === "string" ? encode(n.content) : n.content]);
     };
     walk(tree, project + "/");
     const now = new Date(), time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1;
@@ -326,7 +335,8 @@ const Local = (() => {
 
   const actions = { templates, save, delete: remove, create, scan };
   return {
-    canPick, restore, pick, allowed,
+    canPick, restore, pick, allowed, database, checkName, needPlace, deliver,
+    add(more) { Object.assign(actions, more); },
     get folderName() { return folder ? folder.name : ""; },
     useFiles(files) { folder = files.length ? fromFiles(files) : null; },
     async run(action, data) { try { return await actions[action](data); } catch (error) { throw explain(error); } },

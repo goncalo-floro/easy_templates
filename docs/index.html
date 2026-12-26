@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://abacus.jasoncameron.dev">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://abacus.jasoncameron.dev https://cdn.jsdelivr.net/gh/ https://api.github.com/repos/ https://raw.githubusercontent.com/goncalo-floro/easy-templates-tools/">
   <meta name="description" content="Cria a estrutura de pastas de um projeto a partir de um template.">
   <!-- A versão Python preenche o token. No GitHub Pages fica assim, e a app corre só no browser. -->
   <meta name="token" content="%TOKEN%">
@@ -23,7 +23,7 @@
       <a href="#novo">Novo projeto</a>
       <a href="#creator">Template Creator</a>
       <a href="#meus">myTemplates</a>
-      <a href="#ferramentas" hidden>Ferramentas</a>
+      <a href="#ferramentas">Ferramentas</a>
       <a href="#detetar">Detetar parecidos</a>
     </nav>
   </header>
@@ -32,6 +32,7 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="picker" aria-label="Escolher pasta"></dialog>
   <script src="local.js"></script>
+  <script src="tools.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
