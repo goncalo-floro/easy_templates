@@ -271,6 +271,8 @@ class Tools:
             with open(os.path.join(self.root, tool["id"] + ".json"), "w", encoding="utf-8") as file:
                 json.dump({"path": source["path"]}, file, ensure_ascii=False)
             return self.get(tool["id"])
+        if source["ref"] == "HEAD":
+            source = {**source, "ref": released(source["repo"])}
         temp = os.path.join(self.root, ".novo-" + secrets.token_hex(6))
         try:
             unpack(download(f"https://codeload.github.com/{source['repo']}/zip/{source['ref']}"), temp)
@@ -295,8 +297,8 @@ class Tools:
         out = []
         for tool in mine:
             source = approved.get((tool["id"], tool["source"].lower()))
-            source = {"kind": "approved", **source} if source else {"kind": "repo", "repo": tool["source"], "ref": "HEAD"}
             try:
+                source = {"kind": "approved", **source} if source else {"kind": "repo", "repo": tool["source"], "ref": released(tool["source"])}
                 data = json.loads(download(f"https://raw.githubusercontent.com/{source['repo']}/{source['ref']}/tool.json", 1024 * 1024))
                 version = _text(data["version"], "version", 20)
             except (ValueError, KeyError, TypeError):  # sem internet, ou já não existe: fica como está
@@ -336,6 +338,20 @@ def download(url, limit=MAX_BYTES):
     if len(data) > limit:
         raise TemplateError(tr("A ferramenta é demasiado grande."))
     return data
+
+
+def released(repo):
+    """A última release publicada, como "refs/tags/v1.2". Um repositório sem releases usa o que está no ramo principal."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"https://github.com/{repo}/releases/latest", headers={"User-Agent": "easytp"}), timeout=30) as answer:
+            found = re.fullmatch(r"https://github\.com/[^/]+/[^/]+/releases/tag/([A-Za-z0-9][A-Za-z0-9._+-]*)", answer.geturl())  # o GitHub reencaminha para ela
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return "HEAD"
+        raise TemplateError(tr("Não consegui descarregar: {what}", what=error.code)) from None
+    except OSError as error:
+        raise TemplateError(tr("Não consegui descarregar: {what}", what=getattr(error, "reason", error))) from None
+    return "refs/tags/" + found[1] if found and ".." not in found[1] else "HEAD"
 
 
 def available():

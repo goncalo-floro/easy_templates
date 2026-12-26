@@ -51,4 +51,6 @@ Em `files` podes pôr textos, imagens feitas por ti ou `{ file }`.
 
 Põe a pasta num repositório público do GitHub. Qualquer pessoa a instala com `easytp install utilizador/repositorio`.
 
+**Versões novas:** muda a `version` no `tool.json` e publica uma release com esse número, por exemplo `v1.1.0`. Quem já tem a ferramenta recebe-a em **Procurar atualizações**. O que estiver no ramo principal e ainda não tiver release não chega a ninguém. Sem nenhuma release, usa-se o ramo principal.
+
 Para aparecer na app, [pede para entrar na lista](https://github.com/goncalo-floro/easy-templates-tools/issues/new?template=ferramenta.yml).

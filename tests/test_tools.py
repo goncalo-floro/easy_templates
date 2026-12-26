@@ -148,9 +148,12 @@ class InstallTest(Base):
 
     def test_from_github(self):
         source = {"kind": "repo", "repo": "ana/jogo", "ref": "HEAD"}
+        patch = mock.patch.object(tools, "released", lambda repo: "refs/tags/v2")  # instala a última release, e não o ramo
+        patch.start()
+        self.addCleanup(patch.stop)
         with mock.patch.object(tools, "download", return_value=package(FILES)) as download:
             self.assertEqual(self.tools.install(source)["source"], "ana/jogo")
-        download.assert_called_once_with("https://codeload.github.com/ana/jogo/zip/HEAD")
+        download.assert_called_once_with("https://codeload.github.com/ana/jogo/zip/refs/tags/v2")
         # Uma atualização estragada deixa ficar a que lá estava
         for bad in (b"nada", package({"tool.json": "{"}), package({**FILES, "../../fora.txt": "x"}), package({**FILES, "tool.json": manifest(id="list")}), package({**FILES, "tool.json": manifest(easytp=2)})):
             with mock.patch.object(tools, "download", return_value=bad), self.assertRaises(TemplateError):
@@ -161,6 +164,15 @@ class InstallTest(Base):
         self.tools.remove("jogo")
         self.assertEqual(os.listdir(self.root), [])
 
+    def test_latest_release(self):
+        page = "https://github.com/ana/jogo/releases"
+        for url, ref in ((page + "/tag/v1.2", "refs/tags/v1.2"), (page, "HEAD"), (page + "/tag/../../x", "HEAD"), ("https://mau.example/releases/tag/v1", "HEAD")):
+            with mock.patch.object(tools.urllib.request, "urlopen") as urlopen:
+                urlopen.return_value.__enter__.return_value.geturl.return_value = url
+                self.assertEqual(tools.released("ana/jogo"), ref, url)
+        with mock.patch.object(tools.urllib.request, "urlopen", side_effect=OSError("sem rede")), self.assertRaises(TemplateError):
+            tools.released("ana/jogo")
+
     def test_updates(self):
         web, ref = {}, "b" * 40
         raw = "https://raw.githubusercontent.com/ana/jogo/{}/tool.json"
@@ -169,7 +181,7 @@ class InstallTest(Base):
             if url not in web:
                 raise tools.NotFound("x")
             return web[url]
-        with mock.patch.object(tools, "download", download):
+        with mock.patch.object(tools, "download", download), mock.patch.object(tools, "released", lambda repo: "HEAD"):
             web["https://codeload.github.com/ana/jogo/zip/HEAD"] = package(FILES)
             self.tools.install({"kind": "repo", "repo": "ana/jogo", "ref": "HEAD"})
             self.assertEqual(self.tools.updates(), [])  # sem internet
