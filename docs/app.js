@@ -540,6 +540,24 @@ async function countVisit() {
 }
 if (web && location.hostname.endsWith(".github.io")) countVisit();
 
+// ---------- atualizações (só na versão instalada) ----------
+async function checkUpdate() {
+  const r = await api("update_check");
+  if (!r.newer) return toast(tr("Já tens a versão mais recente ({v}).", { v: r.version }));
+  const error = el("p", { className: "error", role: "alert" }), later = button(tr("Agora não"), () => picker.close());
+  const go = button(tr("Atualizar e reiniciar"), async () => {
+    if (state.dirty && !confirm(tr("Tens alterações por guardar no Template Creator. Queres descartá-las?"))) return;
+    error.textContent = ""; go.disabled = later.disabled = true; go.textContent = tr("A descarregar…");
+    try { await api("update_install"); state.dirty = false; go.textContent = tr("A reiniciar…"); }
+    catch (e) { error.textContent = e.message; go.disabled = later.disabled = false; go.textContent = tr("Atualizar e reiniciar"); }
+  }, "main");
+  picker.replaceChildren(el("h2", {}, tr("Há uma versão nova: {v}", { v: r.latest })), el("p", {}, tr("Tens a {v}.", { v: r.version }), " ", el("a", { href: r.page, target: "_blank", rel: "noopener" }, tr("Ver o que mudou"))),
+    r.command ? el("p", {}, tr("Para atualizar, fecha a app e corre no terminal:")) : el("p", { className: "soft" }, tr("Os teus templates, ferramentas e rascunhos ficam como estão.")), ...(r.command ? [el("pre", { className: "command", translate: false }, r.command)] : []),
+    error, el("div", { className: "row" }, !r.command && go, later));
+  picker.showModal();
+}
+if (!web) { $("#update").hidden = false; $("#update").replaceChildren(button(tr("Procurar atualizações"), attempt(checkUpdate), "plain")); }
+
 // ---------- navegação ----------
 const views = { novo: newView, creator: creatorView, meus: mineView, ferramentas: toolsView, detetar: scanView };
 const markPage = page => { for (const a of document.querySelectorAll("nav a")) a.hash === "#" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); };

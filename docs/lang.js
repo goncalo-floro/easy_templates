@@ -256,5 +256,18 @@ const TEXTS = {
  "Voltar a usar os teus ficheiros?": ["Use your files again?", "¿Volver a usar tus archivos?", "Réutiliser tes fichiers ?", "Deine Dateien wieder verwenden?"],
  "Este trabalho usa ficheiros do teu computador. O browser precisa que os autorizes outra vez.": ["This work uses files from your computer. The browser needs you to allow them again.", "Este trabajo usa archivos de tu ordenador. El navegador necesita que los autorices otra vez.", "Ce travail utilise des fichiers de ton ordinateur. Le navigateur a besoin que tu les autorises à nouveau.", "Diese Arbeit nutzt Dateien von deinem Computer. Der Browser braucht erneut deine Erlaubnis."],
  "Autorizar": ["Allow", "Autorizar", "Autoriser", "Erlauben"],
- "Agora não": ["Not now", "Ahora no", "Pas maintenant", "Nicht jetzt"]
+ "Agora não": ["Not now", "Ahora no", "Pas maintenant", "Nicht jetzt"],
+ "Não consegui ver se há uma versão nova.": ["I couldn't check for a new version.", "No pude comprobar si hay una versión nueva.", "Impossible de vérifier s'il y a une nouvelle version.", "Ich konnte nicht nach einer neuen Version suchen."],
+ "Já tens a versão mais recente.": ["You already have the latest version.", "Ya tienes la versión más reciente.", "Tu as déjà la dernière version.", "Du hast bereits die neueste Version."],
+ "Já tens a versão mais recente ({v}).": ["You already have the latest version ({v}).", "Ya tienes la versión más reciente ({v}).", "Tu as déjà la dernière version ({v}).", "Du hast bereits die neueste Version ({v})."],
+ "Essa versão ainda não tem a aplicação de Windows.": ["That version doesn't have the Windows app yet.", "Esa versión aún no tiene la aplicación de Windows.", "Cette version n'a pas encore l'application Windows.", "Diese Version hat noch keine Windows-App."],
+ "Procurar atualizações": ["Check for updates", "Buscar actualizaciones", "Rechercher des mises à jour", "Nach Updates suchen"],
+ "Há uma versão nova: {v}": ["There is a new version: {v}", "Hay una versión nueva: {v}", "Nouvelle version disponible : {v}", "Es gibt eine neue Version: {v}"],
+ "Tens a {v}.": ["You have {v}.", "Tienes la {v}.", "Tu as la {v}.", "Du hast {v}."],
+ "Ver o que mudou": ["See what changed", "Ver qué ha cambiado", "Voir les changements", "Änderungen ansehen"],
+ "Para atualizar, fecha a app e corre no terminal:": ["To update, close the app and run this in the terminal:", "Para actualizar, cierra la app y ejecuta en el terminal:", "Pour mettre à jour, ferme l'app et lance dans le terminal :", "Zum Aktualisieren schließ die App und führ im Terminal aus:"],
+ "Os teus templates, ferramentas e rascunhos ficam como estão.": ["Your templates, tools and drafts stay as they are.", "Tus plantillas, herramientas y borradores se quedan como están.", "Tes modèles, outils et brouillons restent tels quels.", "Deine Vorlagen, Werkzeuge und Entwürfe bleiben, wie sie sind."],
+ "Atualizar e reiniciar": ["Update and restart", "Actualizar y reiniciar", "Mettre à jour et redémarrer", "Aktualisieren und neu starten"],
+ "A descarregar…": ["Downloading…", "Descargando…", "Téléchargement…", "Wird heruntergeladen…"],
+ "A reiniciar…": ["Restarting…", "Reiniciando…", "Redémarrage…", "Neustart…"]
 };

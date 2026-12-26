@@ -6,8 +6,8 @@ EASY TEMPLATES
 Se o Windows mostrar "O Windows protegeu o seu PC", é porque a aplicação não tem uma
 assinatura paga. Carrega em "Mais informações" e depois em "Executar mesmo assim".
 
-Os teus templates ficam na pasta app\myTemplates. Ao mudares para uma versão nova,
-copia-a para lá.
+Para teres a versão mais recente, carrega em "Procurar atualizações", no fundo da janela.
+Os teus templates ficam na pasta app\myTemplates e não se perdem.
 
 
 ENGLISH
@@ -18,5 +18,5 @@ ENGLISH
 If Windows shows "Windows protected your PC", it is because the application has no paid
 signature. Press "More info" and then "Run anyway".
 
-Your templates are kept in the app\myTemplates folder. When you move to a new version,
-copy that folder over.
+To get the latest version, press "Check for updates" at the bottom of the window.
+Your templates are kept in the app\myTemplates folder and are not lost.

@@ -271,6 +271,21 @@ def use_site_without_folders(page, url, expected, home):
 COMMIT = "a" * 40
 
 
+def use_update(page, url):
+    page.route("**/api/update_check", lambda route: route.fulfill(json={"version": "1.0.0", "latest": "9.0.0", "newer": True, "page": "https://github.com/", "command": "git pull"}))
+    page.goto(url)
+    page.get_by_role("button", name="Procurar atualizações").click()
+    expect(page.locator("#picker")).to_contain_text("9.0.0")
+    expect(page.locator("#picker .command")).to_have_text("git pull")
+    if os.environ.get("SHOT"):
+        page.screenshot(path=os.environ["SHOT"])
+    page.get_by_role("button", name="Agora não").click()
+    page.unroute("**/api/update_check")
+    page.route("**/api/update_check", lambda route: route.fulfill(json={"version": "9.0.0", "latest": "9.0.0", "newer": False, "page": "", "command": ""}))
+    page.get_by_role("button", name="Procurar atualizações").click()
+    expect(page.locator("#toast")).to_contain_text("9.0.0")
+
+
 def fake_github(context, folder):
     """O GitHub e o jsDelivr, com uma ferramenta de uma pasta daqui."""
     files = {path: file for path, file in tools._walk(folder)}
@@ -483,7 +498,7 @@ def run_site(playwright, name):
                 check_sizes(page, url, picker=False)
                 expect(page.locator("#visits")).to_be_hidden()  # fora do site publicado não conta
                 check_counter(page, url)
-                if os.environ.get("SHOT"):
+                if os.environ.get("SITE_SHOT"):
                     page.set_viewport_size({"width": 1366, "height": 768})
                     page.screenshot(path=os.environ["SHOT"])
                 assert not errors, errors
@@ -511,6 +526,7 @@ def run(playwright, name):
         try:
             use_app(page, url, home)
             use_tools(page, url, home)
+            use_update(page, url)
             check_sizes(page, url)
             assert not errors, errors
             print(f"OK {name} {browser.version} em {sys.platform}", flush=True)

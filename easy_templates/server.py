@@ -8,7 +8,7 @@ import sys
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import lang, tools
+from . import lang, tools, update
 from .builder import create_project
 from .lang import tr
 from .paths import GENERAL, MINE, ROOT, TOOLS, WEB
@@ -187,6 +187,17 @@ class Handler(BaseHTTPRequestHandler):
         return {}
 
 
+    # ---------- atualizações ----------
+    def api_update_check(self, data):
+        found = update.check(bool(self.server.install_update), self.server.releases)
+        return {k: found[k] for k in ("version", "latest", "newer", "page", "command")}
+
+    def api_update_install(self, data):
+        if not self.server.install_update:
+            raise TemplateError(tr("Só disponível na aplicação."))
+        self.server.install_update()
+        return {}
+
     # ---------- ferramentas ----------
     def api_tools(self, data):
         found, warnings = self.server.tools.list()
@@ -234,5 +245,7 @@ def make_server(port=8765, mine_dir=None, tools_dir=None):
     from .cli import COMMANDS
     server.tools = tools.Tools(tools_dir or TOOLS, COMMANDS)
     server.created = set()
+    server.releases = update.LATEST
+    server.install_update = None  # e aqui a forma de se atualizar
     server.pick_folder = None  # a aplicação de Windows põe aqui a janela de pastas do sistema
     return server

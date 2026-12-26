@@ -3,13 +3,13 @@
 # Precisa de: gcc-mingw-w64-x86-64, zip e uv (que descarrega o Python para Windows).
 # Uso: windows/build.sh PASTA_DE_SAIDA
 set -eu
-VERSION=1.1.0
 PYTHON=3.12
 root=$(cd "$(dirname "$0")/.." && pwd)
+VERSION=$(sed -n 's/__version__ = "\(.*\)"/\1/p' "$root/easy_templates/__init__.py")
 out=$(mkdir -p "$1" && cd "$1" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-name="Easy Templates $VERSION"
+name="Easy Templates"  # sem a versão, porque a app atualiza-se na mesma pasta
 dir="$work/$name"
 mkdir -p "$dir/app"
 

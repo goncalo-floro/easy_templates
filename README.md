@@ -11,7 +11,7 @@ Cria a estrutura de pastas de um projeto num instante: escolhes um template, dá
 | | Como |
 |---|---|
 | **No browser** | [Abre o site](https://goncalo-floro.github.io/easy_templates/). Não instalas nada, e os ficheiros não saem do teu computador |
-| **No Windows** | [Descarrega a aplicação](https://github.com/goncalo-floro/easy_templates/releases/latest), extrai o zip e abre o `Easy Templates.exe` |
+| **No Windows** | [Descarrega a aplicação](https://github.com/goncalo-floro/easy_templates/releases/latest), extrai o zip e abre o `Easy Templates.exe`. Depois atualiza-se sozinha em **Procurar atualizações** |
 | **No terminal** | Instala o comando `easytp`, aqui em baixo |
 | **Com Python** | Descarrega o código e corre `python main.py` |
 
