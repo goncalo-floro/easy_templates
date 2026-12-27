@@ -94,7 +94,7 @@ const Tutorial = (() => {
     const label = make("span", {}, say(0)), node = make("button", { type: "button", className: "hold" }, make("i"), label);
     let since = 0, amount = 0, before = 0, running = false;
     const tick = time => {
-      const passed = Math.min(100, time - before); before = time;
+      const passed = Math.min(600, time - before); before = time;
       amount = Math.min(1, Math.max(0, amount + (since ? passed / HOLD : -passed / 300))); // larga-se, e volta para trás
       node.style.setProperty("--full", amount);
       if (amount >= 1) { running = false; node.classList.add("full"); return setTimeout(leave, calm.matches ? 0 : 160); }
