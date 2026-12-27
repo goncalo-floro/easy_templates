@@ -47,6 +47,16 @@ Em `files` podes pôr textos, imagens feitas por ti ou `{ file }`.
 
 **Ficheiros da pessoa:** `await easytp.pick([".png"], true)` abre a janela de escolher e devolve `[{ file, name }]`. O `file` é só uma referência: podes guardá-la, mostrar o ficheiro com `easytp.url(file)`, e ele só é copiado quando se cria o projeto. Um ficheiro com o mesmo nome substitui o da base. A interface não tem internet nem `localStorage`, por isso leva tudo o que precisa dentro da pasta. Pode usar também as imagens de `../common/` e `../extras/`.
 
+## Para pessoas e para IA
+
+Uma ferramenta poupa trabalho a uma IA quando ela só tem de escrever o que é diferente. O [Platformer](https://github.com/goncalo-floro/easytp-platformer) faz assim, e podes copiar as ideias:
+
+- **Uma descrição curta:** um ficheiro JSON com o que muda em relação ao exemplo, e um comando que faz o projeto a partir dele, com o mesmo código da interface (`game.mjs` e `RECIPE.md`).
+- **Erros claros:** o comando diz onde está o problema e o que se pode usar, para se corrigir sem ler o código.
+- **Um `AGENTS.md` em cada projeto criado:** onde se muda cada coisa, o que não é preciso ler, e como se testa.
+- **Um teste rápido dentro do projeto:** corre tudo sozinho e acaba em `OK`.
+- **Um tutorial curto na interface:** na primeira vez que se abre cada parte, mostra o que lá está, e deixa saltar.
+
 ## Partilhar
 
 Põe a pasta num repositório público do GitHub. Qualquer pessoa a instala com `easytp install utilizador/repositorio`.
