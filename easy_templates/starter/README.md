@@ -55,7 +55,17 @@ Uma ferramenta poupa trabalho a uma IA quando ela só tem de escrever o que é d
 - **Erros claros:** o comando diz onde está o problema e o que se pode usar, para se corrigir sem ler o código.
 - **Um `AGENTS.md` em cada projeto criado:** onde se muda cada coisa, o que não é preciso ler, e como se testa.
 - **Um teste rápido dentro do projeto:** corre tudo sozinho e acaba em `OK`.
-- **Um tutorial curto na interface:** na primeira vez que se abre cada parte, mostra o que lá está, e deixa saltar.
+- **Um tutorial curto na interface:** já vem feito, só tens de escrever os passos (vê abaixo).
+
+## O tutorial da interface
+
+`ui/tutorial.js` já traz tudo: aparece na primeira vez que se abre cada parte, um clique passa à frente, manter o botão de baixo 2 segundos salta tudo, e um interruptor liga-o e desliga-o. Em `ui/app.js` escreves só os passos:
+
+```js
+["#message", "A tua mensagem", "Vai para dentro do projeto."]   // onde está a luz, título, texto
+```
+
+Poucos passos e frases curtas. Se a interface tiver abas, faz uma lista para cada uma em `steps`, diz em `page` qual está aberta, e chama `Tutorial.visit()` ao mudar. As cores mudam-se com as variáveis do princípio de `ui/tutorial.css`. Se não o quiseres, apaga os dois ficheiros e o `Tutorial.setup`.
 
 ## Partilhar
 

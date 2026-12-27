@@ -109,6 +109,27 @@ def use_tools(page, url, home):
     expect(ui.locator("#message")).to_have_value("Olá!")
     frame = next(f for f in page.frames if "/tools/" in f.url)
     assert not any(frame.evaluate(TRY_TO_ESCAPE).values()), "a interface de uma ferramenta saiu da caixa"
+    # O tutorial do modelo: aparece, passa à frente com um clique, e o interruptor desliga-o e volta a ligá-lo.
+    lesson, switch = ui.locator("dialog.tutorial"), ui.locator("#tutorial")
+    for title in ("A tua mensagem", "Uma imagem", "Criar o projeto"):
+        expect(lesson.locator("h2")).to_have_text(title)
+        lesson.locator(".card").click()
+    expect(lesson).to_have_count(0)
+    expect(switch).to_have_attribute("aria-checked", "false")
+    switch.click()
+    expect(lesson.locator("h2")).to_have_text("A tua mensagem")
+    box = lesson.locator(".hold").bounding_box()
+    page.mouse.move(box["x"] + 40, box["y"] + 12)
+    page.mouse.down()
+    page.wait_for_timeout(2300)
+    page.mouse.up()
+    expect(lesson).to_have_count(0)
+    page.reload()
+    page.locator("nav a", has_text="Ferramentas").click()
+    page.get_by_role("button", name="Abrir", exact=True).click()
+    expect(switch).to_have_attribute("aria-checked", "false")  # fica lembrado
+    page.wait_for_timeout(600)
+    expect(lesson).to_have_count(0)
     ui.locator("#message").fill("Bom dia")
     image = os.path.join(home, "boneco.png")
     with open(image, "wb") as file:

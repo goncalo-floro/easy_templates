@@ -4,17 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TOOL_NAME</title>
+  <link rel="stylesheet" href="tutorial.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <form id="form">
-    <h1>TOOL_NAME</h1>
+    <header><h1>TOOL_NAME</h1><button type="button" id="tutorial" class="tutorial-switch"><i></i>Tutorial</button></header>
     <label>Mensagem <input id="message" maxlength="60"></label>
-    <div><button type="button" id="image">Escolher uma imagem</button> <span id="image-name">Nenhuma</span></div>
+    <div id="image-field"><button type="button" id="image">Escolher uma imagem</button> <span id="image-name">Nenhuma</span></div>
     <label class="check"><input id="notes" type="checkbox"> Juntar um ficheiro de notas</label>
-    <button>Criar projeto</button>
+    <button id="create">Criar projeto</button>
   </form>
   <script src="easytp.js"></script>
+  <script src="tutorial.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

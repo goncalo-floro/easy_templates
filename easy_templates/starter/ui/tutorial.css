@@ -1,0 +1,26 @@
+/* O tutorial (tutorial.js). Para lhe dares as tuas cores, muda estas variáveis no teu style.css. */
+:root { --tutorial-ink: #2b2238; --tutorial-paper: #fffaf0; --tutorial-light: #f6c945; --tutorial-soft: #6d5f74; --tutorial-line: #d9c7a3; --tutorial-shade: rgba(43, 34, 56, .72); }
+.tutorial { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: none; overflow: hidden; cursor: pointer; outline: 0; -webkit-user-select: none; user-select: none; }
+.tutorial::backdrop { background: none; }
+.tutorial .hole { position: absolute; border-radius: 6px; box-shadow: 0 0 0 3px var(--tutorial-light), 0 0 0 200vmax var(--tutorial-shade); transition: left .38s cubic-bezier(.3, .9, .3, 1), top .38s cubic-bezier(.3, .9, .3, 1), width .38s cubic-bezier(.3, .9, .3, 1), height .38s cubic-bezier(.3, .9, .3, 1), box-shadow .38s; }
+.tutorial .card { position: absolute; box-sizing: border-box; color: var(--tutorial-ink); text-align: left; width: min(21rem, calc(100vw - 24px)); display: grid; grid-template-columns: 56px 1fr; gap: .2rem .8rem; align-items: center; padding: .9rem 1rem .7rem; background: var(--tutorial-paper); border: 2px solid var(--tutorial-ink); border-bottom-width: 5px; border-radius: 6px; transition: left .38s cubic-bezier(.3, .9, .3, 1), top .38s cubic-bezier(.3, .9, .3, 1), opacity .2s; }
+.tutorial .card::before { content: ""; position: absolute; width: 14px; height: 14px; background: var(--tutorial-paper); border: solid var(--tutorial-ink); border-width: 2px 0 0 2px; transform: rotate(var(--turn)); display: none; }
+.tutorial .card[data-side=below]::before { display: block; --turn: 45deg; top: -9px; left: calc(var(--tip) - 7px); }
+.tutorial .card[data-side=above]::before { display: block; --turn: 225deg; bottom: -12px; left: calc(var(--tip) - 7px); }
+.tutorial .card[data-side=right]::before { display: block; --turn: -45deg; left: -9px; top: calc(var(--tip) - 7px); }
+.tutorial .card[data-side=left]::before { display: block; --turn: 135deg; right: -9px; top: calc(var(--tip) - 7px); }
+.tutorial .card.plain { grid-template-columns: 1fr; }
+.tutorial .card canvas { width: 56px; height: 56px; min-height: 0; max-height: none; background: #a9e0d4; border: 2px solid var(--tutorial-ink); border-radius: 4px; align-self: start; }
+.tutorial h2 { font-size: 1.08rem; margin: 0 0 .15rem; text-wrap: balance; } .tutorial p { margin: 0; }
+.tutorial .foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: .5rem; color: var(--tutorial-soft); }
+.tutorial .dots { display: flex; gap: 5px; } .tutorial .dots i { width: 8px; height: 8px; border-radius: 2px; background: var(--tutorial-line); transition: width .25s, background .25s; } .tutorial .dots .done { background: var(--tutorial-soft); } .tutorial .dots .on { width: 20px; background: var(--tutorial-light); box-shadow: inset 0 0 0 1px var(--tutorial-ink); }
+.tutorial .hold { position: absolute; color: var(--tutorial-ink); font: inherit; cursor: pointer; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; padding: .55rem 1.3rem; overflow: hidden; background: var(--tutorial-paper); border: 2px solid var(--tutorial-ink); border-radius: 6px; touch-action: none; margin: 0 !important; transform: scale(calc(1 + var(--full, 0) * .06)) !important; box-shadow: 0 0 0 2px var(--tutorial-paper); -webkit-touch-callout: none; white-space: nowrap; }
+.tutorial .hold > i { position: absolute; inset: 0; background: var(--tutorial-light); transform: scaleX(var(--full, 0)); transform-origin: left; } .tutorial .hold span { position: relative; display: inline-block; font-weight: 600; }
+.tutorial .hold.full { box-shadow: 0 0 0 10px transparent; background: var(--tutorial-light); transition: box-shadow .3s; }
+.tutorial.leaving { pointer-events: none; } .tutorial.leaving .card, .tutorial.leaving .hold { opacity: 0; transition: opacity .2s; } .tutorial.leaving .hole { box-shadow: 0 0 0 3px transparent, 0 0 0 200vmax transparent; }
+@media (prefers-reduced-motion: reduce) { .tutorial * { transition: none !important; } }
+.tutorial-switch { cursor: pointer; display: inline-flex; align-items: center; gap: .45rem; }
+.tutorial-switch i { box-sizing: border-box; flex: none; position: relative; width: 30px; height: 17px; border: 2px solid var(--tutorial-ink); border-radius: 9px; background: var(--tutorial-paper); transition: background .2s; }
+.tutorial-switch i::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 9px; border-radius: 50%; background: var(--tutorial-ink); transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.tutorial-switch[aria-checked=true] i { background: var(--tutorial-light); } .tutorial-switch[aria-checked=true] i::after { transform: translateX(13px); }
+@media (prefers-reduced-motion: reduce) { .tutorial-switch i, .tutorial-switch i::after { transition: none; } }
