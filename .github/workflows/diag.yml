@@ -1,0 +1,12 @@
+on: { push: { branches: [diag] } }
+jobs:
+  d:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install playwright && playwright install webkit
+      - run: python diag.py
+        env: { PYTHONUTF8: "1" }

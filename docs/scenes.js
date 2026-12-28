@@ -61,9 +61,11 @@ const Scenes = (() => {
   function scene(id) {
     const canvas = Object.assign(document.createElement("canvas"), { className: "scene" }), g = canvas.getContext("2d"), draw = Object.hasOwn(KNOWN, id) ? KNOWN[id] : other;
     canvas.setAttribute("aria-hidden", "true");
-    let on = false, start = 0;
-    const paint = t => { const w = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2)); if (!w) return; const h = Math.round(w * 9 / 16); if (canvas.width !== w) { canvas.width = w; canvas.height = h; } g.setTransform(w / 320, 0, 0, w / 320, 0, 0); draw(g, t, id); };
-    const run = time => { if (!on || !canvas.isConnected) return; start ||= time; paint(calm.matches ? 5 : (time - start) / 1000 + 1.2); if (!calm.matches) requestAnimationFrame(run); };
+    let on = false, start = 0, last = 0, sharp = 1280; // com desenho lento, a cena perde nitidez em vez de prender a página
+    const paint = t => { const w = Math.min(sharp, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2))); if (!w) return; const h = Math.round(w * 9 / 16); if (canvas.width !== w) { canvas.width = w; canvas.height = h; } g.setTransform(w / 320, 0, 0, w / 320, 0, 0); draw(g, t, id); };
+    const run = time => { if (!on || !canvas.isConnected) return; start ||= time;
+      if (time - last > 15) { const before = performance.now(); paint(calm.matches ? 5 : (time - start) / 1000 + 1.2); if (performance.now() - before > 10 && sharp > 320) sharp /= 2; last = time; }
+      if (!calm.matches) requestAnimationFrame(run); };
     new IntersectionObserver(([e]) => { const seen = e.isIntersecting; if (seen && !on) { on = true; requestAnimationFrame(run); } on = seen; }).observe(canvas);
     return canvas;
   }
