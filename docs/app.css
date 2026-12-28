@@ -28,7 +28,7 @@ h3 { font-size: 1rem; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 main:focus { outline: none; }
 
-header { position: relative; background: var(--night); color: #fff; display: flex; align-items: center; gap: .7rem 1.5rem; padding: .8rem 2rem; flex-wrap: wrap; border-bottom: 5px solid var(--accent); transition: border-color .4s; view-transition-name: top; }
+header { position: relative; background: var(--night); color: #fff; display: flex; align-items: center; gap: .7rem 1.5rem; padding: .8rem 2rem; flex-wrap: wrap; border-bottom: 5px solid var(--accent); transition: border-color .4s; }
 .brand { color: #fff; text-decoration: none; font: 800 1.35rem/1 var(--title); letter-spacing: -.03em; display: flex; align-items: center; gap: .6rem; }
 .brand img { transition: transform .5s cubic-bezier(.3, 1.8, .5, 1); }
 .brand:hover img { transform: rotate(-10deg) scale(1.18); }
@@ -40,7 +40,7 @@ main a { color: inherit; }
 nav a { display: flex; align-items: center; gap: .45rem; color: var(--night-soft); text-decoration: none; padding: .5rem .95rem; border-radius: 99px; white-space: nowrap; transition: background .25s, color .25s; }
 nav svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 nav a:hover { color: #fff; background: #35246b; } nav a:hover svg { animation: wiggle .5s; }
-nav a[aria-current] { background: var(--accent); color: #1f1147; font-weight: 700; view-transition-name: here; }
+nav a[aria-current] { background: var(--accent); color: #1f1147; font-weight: 700; }
 @keyframes wiggle { 30% { transform: rotate(-14deg) scale(1.15); } 65% { transform: rotate(10deg) scale(1.1); } }
 
 main { position: relative; overflow-x: clip; max-width: 1320px; margin: 0 auto; padding: 2.4rem 2rem 4rem; }
@@ -168,11 +168,9 @@ main a.stage { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1
 @media (prefers-color-scheme: dark) { #papers i { opacity: .13; } }
 #party { position: fixed; inset: 0; pointer-events: none; z-index: 9; }
 
-/* Mudar de página: uma pasta sai, a outra entra */
-@keyframes leave { to { opacity: 0; transform: translateX(-40px) scale(.98); } }
-@keyframes enter { from { opacity: 0; transform: translateX(60px) scale(.98); } }
-::view-transition-old(root) { animation: leave .18s ease-in both; } ::view-transition-new(root) { animation: enter .38s cubic-bezier(.2, 1.2, .4, 1) both; }
-::view-transition-group(here) { animation-duration: .4s; animation-timing-function: cubic-bezier(.3, 1.4, .5, 1); }
+/* Mudar de página: o que chega entra pela direita */
+@keyframes enter { from { opacity: 0; transform: translateX(70px); } }
+main.turn > * { animation: enter .42s cubic-bezier(.2, 1.2, .4, 1) backwards; } main.turn > :nth-child(2) { animation-delay: .07s; } main.turn > :nth-child(n+3) { animation-delay: .14s; }
 
 .sample { display: grid; gap: 1rem; } .sample > div { display: grid; grid-template-columns: 220px minmax(0, 380px); gap: 3rem; align-items: center; } .sample .open { position: relative; top: 0; }
 .stack { display: grid; gap: .9rem; }
@@ -230,4 +228,4 @@ iframe.tool { display: block; width: 100%; height: calc(100dvh - 8.5rem); min-he
 .news li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem 0; }
 .news button { flex: none; }
 #picker h3 { margin: 0; padding-top: .8rem; border-top: 1px solid var(--line); font-size: 1rem; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
