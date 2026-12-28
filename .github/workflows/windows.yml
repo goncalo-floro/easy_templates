@@ -3,6 +3,8 @@ name: Aplicação de Windows
 on:
   push:
     paths: ["windows/**", "docs/**", "easy_templates/**", "tests/windows_app.py", ".github/workflows/windows.yml"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -41,3 +43,20 @@ jobs:
         run: |
           Expand-Archive (Get-Item *.zip) -DestinationPath aplicacao
           python tests/windows_app.py (Get-ChildItem aplicacao)[0].FullName
+
+  # Ao publicar uma release, o .zip junta-se a ela sozinho.
+  juntar:
+    if: github.event_name == 'release'
+    needs: abrir
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: easy_templates-windows
+      - run: gh release upload "$TAG" ./*.zip --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
