@@ -28,6 +28,7 @@ TYPES = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascrip
 
 
 class Server(ThreadingHTTPServer):
+    request_queue_size = 64  # o Windows recusa ligações quando a fila enche, e a página pede vários ficheiros de uma vez
     daemon_threads = True
     # No Windows esta opção deixaria duas apps usarem a mesma porta ao mesmo tempo.
     allow_reuse_address = os.name != "nt"

@@ -421,8 +421,12 @@ def check_languages(browser, url):
     page.context.close()
 
 
+class SiteServer(http.server.ThreadingHTTPServer):
+    request_queue_size = 64  # com a fila de origem, o Windows recusa ligações
+
+
 def run_site(playwright, name):
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SiteHandler)
+    server = SiteServer(("127.0.0.1", 0), SiteHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/easy_templates/"
     browser = getattr(playwright, name).launch()
