@@ -92,7 +92,7 @@ const Scenes = (() => {
     return card;
   }
   /** Troca de página como quem puxa outra pasta da gaveta. */
-  const swap = change => { if (calm.matches || !document.startViewTransition || document.hidden) change(); else { const t = document.startViewTransition(change); for (const p of [t.ready, t.finished]) p.catch(() => {}); } }; // trocar depressa de página salta a animação anterior
+  const swap = go => { let done = false; const change = () => { if (!done) { done = true; go(); } }; if (calm.matches || !document.startViewTransition || document.hidden) change(); else { setTimeout(change, 250); /* num computador lento a página não espera pela animação */ const t = document.startViewTransition(change); for (const p of [t.ready, t.finished]) p.catch(() => {}); } }; // trocar depressa de página salta a animação anterior
   papers();
   return { scene, party, tilt, swap };
 })();
