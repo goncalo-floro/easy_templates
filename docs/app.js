@@ -477,7 +477,7 @@ function openTool(tool) {
   el("div", { className: "row" }, submit, tool.ui && button(tr("Voltar atrás"), () => { form.hidden = true; frame.hidden = false; }, "plain")), done);
 
   // Isolada: sem allow-same-origin, a interface não vê esta página nem consegue fazer pedidos à app.
-  const frame = tool.ui && el("iframe", { className: "tool", title: tool.name, sandbox: "allow-scripts allow-forms allow-pointer-lock", src: `/tools/${tool.id}/ui/index.html` });
+  const frame = tool.ui && el("iframe", { className: "tool", title: tool.name, sandbox: "allow-scripts allow-forms allow-pointer-lock", allow: "fullscreen", src: `/tools/${tool.id}/ui/index.html` });
   if (frame) {
     const listen = event => {
       const m = event.data;
