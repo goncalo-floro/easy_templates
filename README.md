@@ -4,7 +4,7 @@ Cria a estrutura de pastas de um projeto num instante: escolhes um template, dá
 
 ### [▶ Experimentar no browser](https://goncalo-floro.github.io/easy_templates/)
 
-![Demonstração: criar um projeto, fazer um template e detetar projetos parecidos](demo/demo.gif)
+![Demonstração: criar um projeto, ver os templates e as ferramentas](demo/demo.gif)
 
 ## Escolhe como usar
 

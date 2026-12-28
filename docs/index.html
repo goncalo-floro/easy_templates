@@ -10,7 +10,8 @@
   <title>Easy Templates</title>
   <link rel="icon" href="icon.svg">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#1d4a41">
+  <meta name="theme-color" content="#1f1147">
+  <link rel="preload" href="letra.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app.css">
   <script src="lang.js"></script>
   <script src="i18n.js"></script>
@@ -20,11 +21,11 @@
     <a class="brand" href="#novo"><img src="icon.svg" alt="" width="30" height="30">Easy Templates</a>
     <select data-lang></select>
     <nav aria-label="Secções">
-      <a href="#novo">Novo projeto</a>
-      <a href="#creator">Template Creator</a>
-      <a href="#meus">myTemplates</a>
-      <a href="#ferramentas">Ferramentas</a>
-      <a href="#detetar">Detetar parecidos</a>
+      <a href="#novo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3zM12 11.5v5M9.5 14h5"/></svg><span>Novo projeto</span></a>
+      <a href="#creator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16.5 4.5l3 3L9 18zM14 7l3 3"/></svg><span>Template Creator</span></a>
+      <a href="#meus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6l2 2h10v9H3zM5 6h5l1.5 1.5H19"/></svg><span>myTemplates</span></a>
+      <a href="#ferramentas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3zM19 16v4M17 18h4"/></svg><span>Ferramentas</span></a>
+      <a href="#detetar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21M8 10.5h5"/></svg><span>Detetar parecidos</span></a>
     </nav>
   </header>
   <main id="view" tabindex="-1"></main>
@@ -32,6 +33,7 @@
   <footer id="update" hidden></footer>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="picker" aria-label="Escolher pasta"></dialog>
+  <script src="scenes.js"></script>
   <script src="local.js"></script>
   <script src="app.js"></script>
 </body>

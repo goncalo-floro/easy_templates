@@ -193,7 +193,8 @@ function newView() {
     const t = chosen(), title = name.value.trim() || tr("O meu projeto");
     if (!t) return;
     info.replaceChildren(el("h1", {}, t.name), el("p", { className: "soft" }, t.description));
-    preview.replaceChildren(openFolder(title, t.tree, text => fillName(text, title, description.value), tint(t)));
+    const fresh = update.last !== keyOf(t); update.last = keyOf(t); // só se abre outra vez quando se muda de template
+    preview.replaceChildren(openFolder(title, t.tree, text => fillName(text, title, description.value), tint(t) + (fresh ? " fresh" : "")));
   };
   const plain = text => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const search = el("input", { type: "search", placeholder: tr("Procurar template"), "aria-label": tr("Procurar template"), oninput: () => drawList(), onkeydown: e => { if (e.key === "Enter") e.preventDefault(); } });
@@ -221,6 +222,7 @@ function newView() {
         r.warning && el("span", {}, r.warning), !web && el("div", {}, button(tr("Abrir pasta"), attempt(() => api("open", { path: r.path }))))));
       name.value = ""; description.value = ""; update();
       done.scrollIntoView({ block: "nearest" });
+      Scenes.party(submit);
     } catch (e) { error.textContent = e.message; }
     submit.disabled = false;
   };
@@ -231,7 +233,8 @@ function newView() {
       asZip ? el("p", { className: "soft" }, tr("Este browser não deixa um site criar pastas, por isso o projeto vem num .zip. No Chrome ou no Edge do computador é criado diretamente na tua pasta."))
         : web ? webFolder(tr("Criar em"), () => { error.textContent = ""; }) : folderField(tr("Criar em"), parent, update),
       el("label", { className: "check" }, gitkeep, el("span", {}, tr("Guardar pastas vazias no Git"), " ", el("span", { className: "soft" }, tr("(põe um .gitkeep em cada uma)")))),
-      !web && el("label", { className: "check" }, git, tr("Iniciar repositório Git")), error, el("div", {}, submit), done), preview));
+      !web && el("label", { className: "check" }, git, tr("Iniciar repositório Git")), error, el("div", {}, submit), done), preview),
+    el("a", { className: "stage", href: "#ferramentas" }, el("div", {}, el("h2", {}, tr("Ferramentas")), el("p", {}, tr("Cada uma tem o seu próprio site e cria um tipo de projeto já pronto a usar.")), el("span", { className: "button" }, tr("Abrir"))), el("div", { className: "screens" }, Scenes.scene("platformer"), Scenes.scene("sites"))));
 }
 
 // ---------- template creator ----------
@@ -386,7 +389,7 @@ async function toolLinks() {
   state.approved ??= (await api("tools_approved")).tools;
   if (view.dataset.turn !== mine || location.hash !== "#ferramentas") return;
   view.replaceChildren(el("div", { className: "intro" }, el("h1", {}, tr("Ferramentas")), el("p", { className: "soft" }, tr("Cada uma tem o seu próprio site e cria um tipo de projeto já pronto a usar."))),
-    state.approved.length ? el("ul", { className: "list drawers" }, state.approved.map(t => el("li", {}, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description)), el("div", { className: "row" }, link(t.live ? tr("Abrir") : tr("Ver no GitHub"), t.page, "button")))))
+    state.approved.length ? el("ul", { className: "list drawers" }, state.approved.map(t => Scenes.tilt(el("li", {}, Scenes.scene(t.id), el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description)), el("div", { className: "row" }, link(t.live ? tr("Abrir") : tr("Ver no GitHub"), t.page, "button"))))))
       : el("p", { className: "intro soft" }, tr("Ainda não há ferramentas na lista.")),
     el("p", { className: "soft" }, tr("Queres fazer uma ferramenta?"), " ", link(tr("Começa pelo modelo"), repo("easytp-tool-template")), " ", tr("e depois"), " ", link(tr("pede para entrar na lista"), repo("easy-templates-tools/issues/new?template=ferramenta.yml")), "."));
 }
@@ -408,7 +411,7 @@ async function toolsView() {
       if (confirm(tr("“{repo}” não está na lista de ferramentas aprovadas. Os projetos que ela cria têm código de quem a fez. Confias nessa pessoa?", { repo: r.ask }))) await install(id, true);
     } catch (e) { error.textContent = e.message; }
   };
-  const row = (t, ...buttons) => el("li", { id: "tool-" + t.id }, el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons));
+  const row = (t, ...buttons) => Scenes.tilt(el("li", { id: "tool-" + t.id }, Scenes.scene(t.id), el("div", {}, el("h2", {}, t.name), el("p", { className: "soft" }, t.description), t.version && el("p", { className: "small soft", translate: false }, `${t.version}, ${t.source}`)), el("div", { className: "row" }, buttons)));
   const drawOthers = () => {
     const left = (state.approved || []).filter(t => !tools.some(x => x.id === t.id));
     others.replaceChildren(...left.length ? [el("div", { className: "head" }, el("h1", {}, tr("Para instalar"))), el("ul", { className: "list drawers" }, left.map(t => row(t, button(tr("Instalar"), () => install(t.id)))))] : []);
@@ -565,14 +568,15 @@ async function render() {
   if (wanted && !web) {
     history.replaceState(null, "", "#ferramentas");
     const tool = (await api("tools")).tools.find(t => t.id === wanted);
-    if (tool) { markPage("ferramentas"); return openTool(tool); }
+    if (tool) { markPage("ferramentas"); document.body.dataset.page = "ferramentas"; return openTool(tool); }
   }
   const page = location.hash.slice(1) in views ? location.hash.slice(1) : "novo";
   markPage(page);
+  document.body.dataset.page = page;
   stopTool?.();
   delete view.dataset.turn;
   attempt(async () => views[page]())();
 }
-addEventListener("hashchange", () => { render(); scrollTo(0, 0); view.focus({ preventScroll: true }); });
+addEventListener("hashchange", () => Scenes.swap(() => { render(); scrollTo(0, 0); view.focus({ preventScroll: true }); }));
 addEventListener("beforeunload", event => { if (state.dirty) event.preventDefault(); });
 (web ? Local.restore() : Promise.resolve()).then(loadTemplates).then(render, error => { view.replaceChildren(el("p", { className: "error" }, error.message)); });
