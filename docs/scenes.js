@@ -47,6 +47,22 @@ const Scenes = (() => {
     g.restore();
   }
 
+  // ---------- rabisco: uma caneta desenha, e cada coisa fica rodeada e com nome ----------
+  const DRAWN = [ // [cor da volta, x, y, largura, altura, traço]
+    ["#ff5c49", 60, 62, 26, 26, Array.from({ length: 22 }, (_, i) => [73 + Math.cos(i * 0.3) * 13, 75 + Math.sin(i * 0.3) * 12])], ["#3b6bff", 104, 96, 78, 18, [[106, 98], [180, 97], [180, 112], [107, 112], [106, 98]]], ["#0c9f6a", 216, 52, 34, 62, [[232, 112], [232, 56], [248, 64], [233, 72]]], ["#a03df0", 40, 126, 240, 26, [[42, 128], [278, 129], [277, 150], [43, 150], [42, 128]]]
+  ];
+  function scribble(g, t) {
+    const now = t % 9, out = ease((now - 8.2) / 0.7); g.fillStyle = "#fcfdff"; g.fillRect(0, 0, 320, 180); g.strokeStyle = "#cfdff2"; g.lineWidth = 0.7; g.beginPath(); for (let x = 8; x < 320; x += 16) { g.moveTo(x, 0); g.lineTo(x, 180); } for (let y = 10; y < 180; y += 16) { g.moveTo(0, y); g.lineTo(320, y); } g.stroke();
+    g.strokeStyle = "#f3a09c"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(26, 0); g.lineTo(26, 180); g.stroke();
+    g.save(); g.globalAlpha = 1 - out; g.lineCap = g.lineJoin = "round"; let pen = [290, 40];
+    const trace = (points, k, color, wide) => { const long = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1])), all = long.reduce((a, b) => a + b, 0); let left = all * k; g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.moveTo(...points[0]); let at = points[0]; for (let i = 0; i < long.length && left > 0; i++) { const f = Math.min(1, left / long[i]); at = [points[i][0] + (points[i + 1][0] - points[i][0]) * f, points[i][1] + (points[i + 1][1] - points[i][1]) * f]; g.lineTo(...at); left -= long[i]; } g.stroke(); return at; };
+    DRAWN.forEach(([color, x, y, w, h, line], i) => { const k = Math.min(1, (now - 0.2 - i * 0.7) / 0.62); if (k > 0) { const at = trace(line, k, "#20222e", 2.6); if (k < 1 || i === DRAWN.length - 1) pen = at; } });
+    DRAWN.forEach(([color, x, y, w, h], i) => { const k = Math.min(1, (now - 3.4 - i * 0.55) / 0.5); if (k <= 0) return; const ring = Array.from({ length: 72 }, (_, n) => { const a = -2 + n / 71 * 6.7, r = 1 + 0.03 * Math.sin(n * 0.31 + i * 2), edge = v => Math.sign(v) * Math.abs(v) ** (w > h * 2 || h > w * 1.6 ? 0.45 : 1); return [x + w / 2 + edge(Math.cos(a)) * (w / 2 + 9) * r, y + h / 2 + edge(Math.sin(a)) * (h / 2 + 8) * r]; }), at = trace(ring, k, color, 2.4); if (k < 1 || i === DRAWN.length - 1) pen = at;
+      if (k === 1) { const p = bounce((now - 3.9 - i * 0.55) / 0.4), wide = [34, 46, 28, 40][i], lx = x + w / 2 - wide / 2, ly = i === 3 ? 158 : y - 22; g.save(); g.translate(lx + wide / 2, ly + 5); g.scale(p, p); g.fillStyle = "#ffe03d"; g.fillRect(-wide / 2 - 4, -6, wide + 8, 13); g.strokeStyle = "#20222e"; g.lineWidth = 1.7; g.beginPath(); for (let n = 0; n <= wide; n += 2) g.lineTo(n - wide / 2, Math.sin(n * 1.15 + i) * 2.6); g.stroke(); g.restore(); } });
+    g.save(); g.translate(...pen); g.rotate(0.62); g.fillStyle = "#20222e"; g.beginPath(); g.moveTo(0, 0); g.lineTo(-3.5, -9); g.lineTo(3.5, -9); g.fill(); g.fillStyle = "#2541c4"; g.fillRect(-4.5, -58, 9, 49); g.fillStyle = "#ffffff"; g.fillRect(-4.5, -40, 9, 4); g.fillStyle = "#ff5c49"; g.fillRect(-3, -64, 6, 6); g.restore();
+    g.restore();
+  }
+
   // ---------- qualquer outra: uma pasta de onde sai um projeto ----------
   function other(g, t, id) {
     const seed = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7), at = n => PAPER[(seed + n) % PAPER.length], sky = g.createLinearGradient(0, 0, 320, 180); sky.addColorStop(0, mix(at(0), "#1f1147", 0.35)); sky.addColorStop(1, at(1)); g.fillStyle = sky; g.fillRect(0, 0, 320, 180);
@@ -55,7 +71,7 @@ const Scenes = (() => {
     for (let i = 0; i < 6; i++) { const p = bounce((now - 0.3 - i * 0.22) / 0.9) * (1 - ease((now - 4.9) / 0.8)); if (p <= 0) continue; const x = 160 + (i - 2.5) * 44 * p, y = 118 - p * (58 + (i % 2) * 20) + Math.sin(t * 2 + i) * 3; g.save(); g.translate(x, y); g.rotate((i - 2.5) * 0.12 * p + Math.sin(t + i) * 0.05); g.fillStyle = i % 3 === 1 ? at(i) : "#fff"; if (i % 3 === 2) { g.beginPath(); g.arc(0, 0, 14 * p, 0, 7); g.fill(); } else box(g, -13 * p, -16 * p, 26 * p, 32 * p, 4); g.fillStyle = "#1f1147"; g.globalAlpha = 0.6; if (i % 3 === 0) [-8, -2, 4].forEach((d, n) => box(g, -8 * p, d * p, (n === 2 ? 9 : 16) * p, 3 * p, 1)); g.restore(); }
     g.fillStyle = at(2); g.beginPath(); g.moveTo(96, 104); g.lineTo(224, 104); g.lineTo(216, 156); g.lineTo(104, 156); g.closePath(); g.fill(); g.fillStyle = "rgb(255 255 255 / .35)"; box(g, 140, 122, 40, 6, 3);
   }
-  const KNOWN = { platformer, sites };
+  const KNOWN = { platformer, sites, scribble };
 
   /** Uma cena num canvas. Só anda enquanto se vê, e fica parada para quem não quer movimento. */
   function scene(id) {
