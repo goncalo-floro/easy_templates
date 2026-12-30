@@ -275,5 +275,8 @@ const TEXTS = {
  "Procurar template": ["Search templates", "Buscar plantilla", "Chercher un modèle", "Vorlage suchen"],
  "Nenhum template com isso.": ["No template matches that.", "Ninguna plantilla con eso.", "Aucun modèle ne correspond.", "Keine passende Vorlage."],
  "Um exemplo": ["An example", "Un ejemplo", "Un exemple", "Ein Beispiel"],
- "Por exemplo, destes três projetos sai este template:": ["For example, these three projects give this template:", "Por ejemplo, de estos tres proyectos sale esta plantilla:", "Par exemple, ces trois projets donnent ce modèle :", "Zum Beispiel ergibt sich aus diesen drei Projekten diese Vorlage:"]
+ "Por exemplo, destes três projetos sai este template:": ["For example, these three projects give this template:", "Por ejemplo, de estos tres proyectos sale esta plantilla:", "Par exemple, ces trois projets donnent ce modèle :", "Zum Beispiel ergibt sich aus diesen drei Projekten diese Vorlage:"],
+ "Só corro comandos de ferramentas verificadas.": ["I only run commands from verified tools.", "Solo ejecuto comandos de herramientas verificadas.", "Je n'exécute que les commandes d'outils vérifiés.", "Ich führe nur Befehle geprüfter Werkzeuge aus."],
+ "Essa ferramenta não tem comandos.": ["That tool has no commands.", "Esa herramienta no tiene comandos.", "Cet outil n'a pas de commandes.", "Dieses Werkzeug hat keine Befehle."],
+ "Os comandos das ferramentas precisam do Node: https://nodejs.org": ["The tools' commands need Node: https://nodejs.org", "Los comandos de las herramientas necesitan Node: https://nodejs.org", "Les commandes des outils ont besoin de Node : https://nodejs.org", "Die Befehle der Werkzeuge brauchen Node: https://nodejs.org"]
 };

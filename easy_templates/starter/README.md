@@ -18,7 +18,7 @@ easytp TOOL_ID new "Teste"   # cria um projeto sem interface
 
 | Pasta | Para que serve |
 |---|---|
-| `tool.json` | Nome, versão, bases e opções |
+| `tool.json` | Nome, versão, bases, opções, e o que dá para fazer (`can`) |
 | `ui/` | A interface, em HTML, CSS e JavaScript. Se a apagares, aparece um formulário com as opções |
 | `bases/simples/` | O projeto já feito, com as pastas que quiseres. É copiado tal e qual |
 | `common/` | Opcional. Vai também para o projeto, seja qual for a base |
@@ -56,6 +56,25 @@ Uma ferramenta poupa trabalho a uma IA quando ela só tem de escrever o que é d
 - **Um `AGENTS.md` em cada projeto criado:** onde se muda cada coisa, o que não é preciso ler, e como se testa.
 - **Um teste rápido dentro do projeto:** corre tudo sozinho e acaba em `OK`.
 - **Um tutorial curto na interface:** já vem feito, só tens de escrever os passos (vê abaixo).
+
+## A ajuda no terminal
+
+`easytp tools` e `easytp help TOOL_ID` mostram as frases de `can`, no `tool.json`: até 8, curtas.
+
+Se a ferramenta tiver um programa em Node (o `bin` do `package.json`), descreve também os comandos dele. Quem a instala da lista corre-os com `easytp TOOL_ID check`:
+
+```json
+"commands": {
+  "check": {
+    "use": { "pt": "JOGO.json", "en": "GAME.json" },
+    "about": { "pt": "Dizer o que está mal", "en": "Say what is wrong" },
+    "options": { "--base": { "arg": "web|godot", "about": { "pt": "Em que sai", "en": "What it comes out in" } } },
+    "examples": ["check game.json"]
+  }
+}
+```
+
+Para o teu programa mostrar a mesma ajuda, copia o [`cli/help.mjs`](https://github.com/goncalo-floro/easytp-topdown/blob/main/cli/help.mjs) do Top-Down.
 
 ## O tutorial da interface
 

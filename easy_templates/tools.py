@@ -20,6 +20,7 @@ import re
 import secrets
 import shutil
 import stat
+import subprocess
 import urllib.error
 import urllib.request
 import zipfile
@@ -95,6 +96,34 @@ def check_value(option, value):
     return value
 
 
+def _line(value, where, limit=200):
+    """Um texto para o terminal: uma linha, sem os caracteres que mandam nele."""
+    text = _text(value, where, limit)
+    if not text.isprintable():
+        _bad(where)
+    return text
+
+
+def abilities(data):
+    """O que a ferramenta sabe fazer, dito por ela: "can" é uma lista de frases, "commands" os comandos do seu programa. São opcionais."""
+    can, commands = data.get("can", []), data.get("commands", {})
+    if not isinstance(can, list) or len(can) > 8:
+        _bad("can")
+    if not isinstance(commands, dict) or len(commands) > 20:
+        _bad("commands")
+    out = {}
+    for key, c in commands.items():
+        where = f"commands.{key}"
+        if not _ID.fullmatch(key) or key in ("help", "open", "version") or not isinstance(c, dict):
+            _bad(where)
+        flags, examples = c.get("options", {}), c.get("examples", [])
+        if not isinstance(flags, dict) or not isinstance(examples, list) or not all(re.fullmatch(r"--?[a-z][a-z0-9-]*", f) and isinstance(v, dict) for f, v in flags.items()):
+            _bad(where)
+        out[key] = {"about": _line(c.get("about"), where), "use": _line(c["use"], where) if c.get("use") else "", "more": _line(c["more"], where, 300) if c.get("more") else "",
+                    "folder": c.get("folder") is True, "options": [(f + (" " + _line(v["arg"], where) if v.get("arg") else ""), _line(v.get("about"), where)) for f, v in flags.items()], "examples": [_line(e, where) for e in examples]}
+    return {"can": [_line(c, "can") for c in can], "commands": out}
+
+
 def read(folder):
     """Lê e confirma uma ferramenta."""
     try:
@@ -122,7 +151,7 @@ def read(folder):
     return {"id": tool_id, "name": _text(data.get("name"), "name", 60), "version": _text(data.get("version"), "version", 20),
             "description": _text(data.get("description"), "description", 300, False),
             "bases": {k: _text(v, f"bases.{k}") for k, v in bases.items()},
-            "options": [_option(k, v) for k, v in options.items()],
+            "options": [_option(k, v) for k, v in options.items()], **abilities(data),
             "ui": os.path.isfile(os.path.join(folder, "ui", "index.html"))}
 
 
@@ -167,6 +196,41 @@ class Tools:
         except OSError:
             return folder
 
+    # ---------- correr os comandos de uma ferramenta ----------
+    def _verified(self, tool_id):
+        return os.path.join(self.root, tool_id + ".verified")
+
+    def verified(self, tool_id):
+        """Se o que está instalado é a versão que foi vista e aceite na lista."""
+        return os.path.isfile(self._verified(tool_id))
+
+    def program(self, tool_id):
+        """O programa em Node de uma ferramenta. Só das verificadas, e das pastas da própria pessoa: corre no computador sem estar isolado."""
+        folder = os.path.realpath(self.folder(tool_id))
+        if not os.path.exists(os.path.join(self.root, tool_id + ".json")) and not self.verified(tool_id):
+            raise TemplateError(tr("Só corro comandos de ferramentas verificadas."))
+        try:
+            with open(os.path.join(folder, "package.json"), encoding="utf-8-sig") as file:
+                path = os.path.realpath(os.path.join(folder, next(iter(json.load(file)["bin"].values()))))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration):
+            raise TemplateError(tr("Essa ferramenta não tem comandos.")) from None
+        if not path.startswith(folder + os.sep) or not os.path.isfile(path):
+            raise TemplateError(tr("Essa ferramenta não tem comandos."))
+        return path
+
+    def run(self, tool_id, args, called):
+        """Corre-o na pasta onde a pessoa está. Devolve o código com que acabou."""
+        path, node = self.program(tool_id), shutil.which("node")
+        if not node:
+            raise TemplateError(tr("Os comandos das ferramentas precisam do Node: https://nodejs.org"))
+        env = {**os.environ, "EASYTP_COMMAND": called, "EASY_TEMPLATES_LANG": "pt" if lang.current.get() == "pt" else "en"}
+        for other in self.list()[0]:  # umas usam as outras, mas só as que também se podem correr
+            try:
+                env["EASYTP_" + other["id"].upper().replace("-", "_")] = self.program(other["id"])
+            except TemplateError:
+                pass
+        return subprocess.run([node, path, *args], env=env).returncode
+
     def list(self):
         """Devolve (ferramentas, avisos). Uma estragada não esconde as outras."""
         found, warnings = [], []
@@ -193,6 +257,12 @@ class Tools:
                     return {"kind": "approved", **tool}
             raise TemplateError(tr("Não há nenhuma ferramenta aprovada chamada “{name}”.", name=what))
         if _REPO.fullmatch(what) and what.split("/")[1] not in (".", ".."):
+            try:  # se for uma das verificadas, é a versão que foi verificada
+                for tool in available():
+                    if tool["repo"].lower() == what.lower():
+                        return {"kind": "approved", **tool}
+            except TemplateError:
+                pass
             return {"kind": "repo", "repo": what, "ref": "HEAD"}
         raise TemplateError(tr("Escreve o nome de uma ferramenta, utilizador/repositório, ou o caminho de uma pasta."))
 
@@ -286,6 +356,9 @@ class Tools:
                 file.write(source["repo"])
             self.remove(tool["id"], missing=True)
             os.rename(temp, os.path.join(self.root, tool["id"]))
+            if source["kind"] == "approved":
+                with open(self._verified(tool["id"]), "w", encoding="utf-8") as file:
+                    file.write(source["ref"])
         finally:
             shutil.rmtree(temp, ignore_errors=True)
         return self.get(tool["id"])
@@ -317,6 +390,8 @@ class Tools:
                 return
             raise TemplateError(tr("Essa ferramenta não está instalada."))
         link = os.path.join(self.root, tool_id + ".json")
+        if self.verified(tool_id):
+            os.remove(self._verified(tool_id))
         if os.path.exists(link):
             os.remove(link)
         else:
@@ -357,11 +432,20 @@ def released(repo):
     return "refs/tags/" + found[1] if found and ".." not in found[1] else "HEAD"
 
 
+def _listed(data):
+    """O que a lista diz que cada uma faz. Se vier mal, a ferramenta aparece na mesma, sem isso."""
+    try:
+        return abilities({"can": data.get("can", []), "commands": {k: {"about": v} for k, v in data.get("commands", {}).items()}})
+    except (TemplateError, AttributeError):
+        return {"can": [], "commands": {}}
+
+
 def available():
     """As ferramentas aprovadas. Cada uma fica presa à versão (ref) que foi aprovada."""
     try:
         data = json.loads(download(APPROVED, 1024 * 1024))
-        return [{"id": k, "repo": v["repo"], "ref": v["ref"], "name": _text(v.get("name", k), k), "description": _text(v.get("description"), k, 300, False)}
+        return [{"id": k, "repo": v["repo"], "ref": v["ref"], "name": _text(v.get("name", k), k), "description": _text(v.get("description"), k, 300, False),
+                 "version": _text(v.get("version"), k, 20, False), **_listed(v)}
                 for k, v in data.items() if _ID.fullmatch(k) and _REPO.fullmatch(v["repo"]) and re.fullmatch(r"[0-9a-f]{40}", v["ref"])]
     except NotFound:
         return []  # ainda não há lista

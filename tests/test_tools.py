@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import tempfile
 import threading
 import unittest
@@ -219,7 +220,10 @@ class InstallTest(Base):
 
     def test_where_it_comes_from(self):
         for text in ("ana/jogo", "https://github.com/ana/jogo", "https://github.com/ana/jogo.git"):
-            self.assertEqual(self.tools.resolve(text)["repo"], "ana/jogo")
+            for listed, kind in (({}, "repo"), ({"jogo": {"repo": "Ana/jogo", "ref": "a" * 40}}, "approved")):
+                with mock.patch.object(tools, "download", return_value=json.dumps(listed).encode()):
+                    found = self.tools.resolve(text)
+                self.assertEqual((found["repo"].lower(), found["kind"]), ("ana/jogo", kind))
         self.assertEqual(self.tools.resolve(self.source), {"kind": "folder", "path": self.source})
         for text in ("", None, "a b", "ana/..", "https://mau.example/ana/jogo"):
             with self.assertRaises(TemplateError, msg=text):
@@ -250,6 +254,66 @@ class ToolCommandTest(Base):
         self.assertEqual(read(self.dir, "P", "message.txt"), b"Oi\n")
         self.assertEqual(sorted(os.listdir(os.path.join(self.dir, "P"))), [".easytp.json", "NOTES.md", "README.md", "images", "message.txt"])
         self.assertTrue(os.path.isfile(os.path.join(self.dir, "easytp-o-meu-rpg", ".github", "workflows", "verificar.yml")))
+
+    PROGRAM = {"package.json": '{"bin": {"x": "x.mjs"}}', "x.mjs": "console.log(process.argv.slice(2).join('+'), process.env.EASYTP_COMMAND); process.exit(3)"}
+    ABLE = {"can": [{"pt": "Saltar", "en": "Jump"}], "commands": {"check": {"use": "JOGO.json", "about": {"pt": "Ver erros", "en": "Find mistakes"}, "options": {"--deep": {"arg": "N", "about": "Mais"}}, "examples": ["check a.json"]}, "new": {"about": "Fazer", "examples": ["new a.json"]}}}
+
+    def test_what_a_tool_can_do(self):
+        put(self.source, {**self.PROGRAM, "tool.json": manifest(**self.ABLE)})
+        self.assertEqual(self.run_cli("install", self.source)[0], 0)
+        out = self.run_cli("tools")[1]
+        self.assertIn("- Saltar", out)
+        self.assertIn("uma pasta tua", out)
+        self.assertIn("check, new", out)
+        for args in (("help", "jogo", "check"), ("jogo", "help", "check"), ("jogo", "check", "--help")):
+            self.assertIn("--deep N  Mais", self.run_cli(*args)[1], args)
+        self.assertIn("jogo [COMANDO]", self.run_cli("help")[1])
+        self.assertIn("1", self.run_cli("jogo", "--version")[1])
+        self.assertEqual(self.run_cli("help", "jogo", "voar")[0], 1)
+        for change in ({"can": "x"}, {"can": ["\x1b[2J"]}, {"commands": {"help": {"about": "x"}}}, {"commands": {"check": {}}}, {"commands": {"check": {"about": "x", "options": {"mau": {"about": "x"}}}}}):
+            put(self.source, {"tool.json": manifest(**change)})
+            with self.assertRaises(TemplateError, msg=change):
+                tools.read(self.source)
+
+    @unittest.skipUnless(shutil.which("node"), "sem Node")
+    def test_only_verified_tools_run(self):
+        put(self.source, {**self.PROGRAM, "tool.json": manifest(**self.ABLE)})
+        self.assertEqual(self.run_cli("install", self.source)[0], 0)
+        self.assertEqual(self.run_cli("jogo", "check", "a.json")[0], 3)  # uma pasta da própria pessoa
+        self.assertEqual(self.run_cli("jogo", "new", "a.json")[0], 3)  # um ficheiro é para a ferramenta, um nome é para o Easy Templates
+        self.assertEqual(self.run_cli("jogo", "new", "X", "--in", self.dir)[0], 0)
+        files = {**FILES, **self.PROGRAM, "tool.json": manifest(**self.ABLE), "jogo.verified": "x", ".verified": "x"}
+        with mock.patch.object(tools, "download", return_value=package(files)), mock.patch.object(tools, "released", return_value="HEAD"):
+            self.tools.install({"kind": "repo", "repo": "ana/jogo", "ref": "HEAD"})
+            self.assertEqual(self.run_cli("jogo", "check", "a.json")[0], 1)
+            self.tools.install({"kind": "approved", "id": "jogo", "repo": "ana/jogo", "ref": "a" * 40})
+            self.assertEqual(self.run_cli("jogo", "check", "a.json")[0], 3)
+            self.tools.install({"kind": "repo", "repo": "ana/jogo", "ref": "HEAD"})
+            self.assertFalse(self.tools.verified("jogo"))
+        put(self.source, {"package.json": '{"bin": {"x": "../fora.mjs"}}'})
+        put(self.dir, {"fora.mjs": ""})
+        self.run_cli("install", self.source)
+        self.assertEqual(self.run_cli("jogo", "check")[0], 1)
+
+    def test_list_says_the_status(self):
+        put(self.source, {"tool.json": manifest(**self.ABLE)})
+        entry = {"repo": "ana/jogo", "ref": "a" * 40, "version": "2", "name": "Jogo", "can": ["Saltar"], "commands": {"check": "Ver"}}
+        with mock.patch.object(tools, "download", return_value=json.dumps({"jogo": entry, "mau": {**entry, "can": 3}}).encode()):
+            listed = tools.available()
+        self.assertEqual((listed[0]["can"], listed[0]["commands"]["check"]["about"], listed[1]["can"]), (["Saltar"], "Ver", []))
+
+        def shown(*args):
+            out = io.StringIO()
+            with mock.patch.object(cli, "TOOLS", self.root), mock.patch.object(cli, "available", lambda: listed), mock.patch.dict(os.environ, {"EASY_TEMPLATES_LANG": "pt"}), contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), mock.patch.object(cli, "interactive", lambda: False):
+                cli.main(list(args))
+            return out.getvalue()
+        self.assertIn("[por instalar]", shown("tools"))
+        self.assertIn("easytp install jogo", shown("jogo", "check"))
+        self.assertIn("easytp install jogo", shown("help", "jogo"))
+        with mock.patch.object(tools, "download", return_value=package(FILES)):
+            self.tools.install({"kind": "approved", **listed[0]})
+        self.assertIn("instalada, há a 2", shown("tools"))
+        self.assertIn("1 com versão nova", shown("tools", "--short"))
 
     def test_commands(self):
         self.assertEqual(self.run_cli("install", self.source)[0], 0)

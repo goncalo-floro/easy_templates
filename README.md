@@ -28,6 +28,7 @@ python -m pip install https://github.com/goncalo-floro/easy_templates/archive/re
 easytp new                       # pergunta tudo passo a passo
 easytp new website "O meu site"  # cria logo, na pasta onde estás
 easytp list                      # mostra os templates
+easytp tools                     # mostra as ferramentas, o que fazem e em que estado estão
 easytp help                      # mostra todos os comandos
 ```
 
@@ -41,13 +42,14 @@ easytp help                      # mostra todos os comandos
 | `create`, `edit`, `copy`, `delete` | Faz e muda os teus |
 | `export`, `import` | Guarda-os em ficheiros, ou vai buscá-los |
 | `scan`, `from` | Faz templates a partir de projetos que já tens |
-| `tools`, `install`, `uninstall` | Vê, instala e remove ferramentas |
+| `tools` | Mostra as ferramentas verificadas, o que cada uma faz, e se está instalada ou tem versão nova. `tools --short` é uma linha por ferramenta |
+| `install`, `uninstall` | Instala e remove ferramentas |
 | `update` | Atualiza o Easy Templates e as ferramentas. `update platformer` atualiza só essa |
 | `new-tool` | Começa uma ferramenta tua |
 | `app` | Abre a app no browser |
 | `vars`, `version`, `help` | Variáveis, versão e ajuda |
 
-`easytp help new` mostra as opções e exemplos de um comando.
+`easytp help new` mostra as opções e exemplos de um comando. `easytp help topdown` faz o mesmo para uma ferramenta.
 
 Se o `pip` recusar instalar (acontece no Linux e no macOS), usa `pipx install` com o mesmo endereço.
 
@@ -70,13 +72,15 @@ Uma ferramenta cria um tipo de projeto pronto a usar. Cada uma decide as pastas 
 easytp install utilizador/repositorio   # instala do GitHub
 easytp platformer                       # abre a interface de uma ferramenta
 easytp platformer new "O meu jogo"      # cria sem abrir nada
+easytp platformer check recipe.json     # corre um comando da própria ferramenta (precisa do Node)
+easytp help platformer                  # tudo o que ela faz
 ```
 
 - **Ver as que há:** separador **Ferramentas** da app, `easytp tools`, ou a [lista das aceites](https://github.com/goncalo-floro/easy-templates-tools).
 - **Fazer uma tua:** `easytp new-tool "Nome"`, ou copia o [modelo](https://github.com/goncalo-floro/easytp-tool-template). Já vem com um exemplo que funciona.
 - **Pô-la na lista:** [faz um pedido](https://github.com/goncalo-floro/easy-templates-tools/issues/new?template=ferramenta.yml).
 
-A interface de uma ferramenta corre isolada e não mexe no teu computador. Os projetos que ela cria têm código de quem a fez, por isso instala só de quem confias.
+A interface de uma ferramenta corre isolada e não mexe no teu computador. Os comandos dela, como o `check`, não correm isolados: por isso só funcionam nas ferramentas verificadas, cujo código foi visto, e nas que são pastas tuas. Os projetos que ela cria têm código de quem a fez, por isso instala só de quem confias.
 
 </details>
 

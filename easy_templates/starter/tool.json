@@ -18,5 +18,8 @@
       "name": { "pt": "Juntar um ficheiro de notas", "en": "Add a notes file" },
       "default": false
     }
-  }
+  },
+  "can": [
+    { "pt": "Uma frase curta por cada coisa que dá para fazer", "en": "One short sentence for each thing you can do" }
+  ]
 }

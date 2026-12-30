@@ -15,7 +15,7 @@ from .lang import tr
 from .paths import GENERAL, MINE, TOOLS
 from .scanner import scan
 from .store import Store
-from .tools import Tools, available, create, folders, plan, starter
+from .tools import Tools, available, create, folders, newer, plan, starter
 from .tree import TemplateError, check_name, clean_template
 
 NAME = "easytp"
@@ -87,8 +87,10 @@ COMMANDS = {
     "from": (3, ("PASTA", "FOLDER"), ("Fazer um template a partir de um projeto", "Make a template from one project"),
              ("Só lê nomes, nunca o conteúdo dos ficheiros.", "It only reads names, never the files' contents."),
              [(("--name NOME", "--name NAME"), ("Nome a dar ao template", "Name for the template")), YES], [("from ~/projetos/site", "from ~/projects/site")]),
-    "tools": (4, ("", ""), ("Ver as ferramentas instaladas e as que há para instalar", "List installed tools and the ones you can install"),
-              ("Uma ferramenta cria um tipo de projeto já pronto, e tem comandos e interface próprios.", "A tool creates one kind of ready-made project, with its own commands and interface."), [], [("tools", "tools")]),
+    "tools": (4, ("[FERRAMENTA]", "[TOOL]"), ("Ver as ferramentas verificadas, o que fazem e em que estado estão", "List the verified tools, what they do and their status"),
+              ("Uma ferramenta cria um tipo de projeto já pronto, e tem comandos e interface próprios. Verificada quer dizer que o código dessa versão foi visto antes de entrar na lista. Com o nome de uma, mostra tudo sobre ela.",
+               "A tool creates one kind of ready-made project, with its own commands and interface. Verified means that version's code was looked at before it joined the list. With a tool's name, it shows everything about it."),
+              [(("--short", "--short"), ("Uma linha por ferramenta", "One line per tool"))], [("tools", "tools"), ("tools --short", "tools --short"), ("tools topdown", "tools topdown")]),
     "install": (4, ("FERRAMENTA", "TOOL"), ("Instalar ou atualizar uma ferramenta", "Install or update a tool"),
                 ("FERRAMENTA é um nome da lista, utilizador/repositório do GitHub, ou uma pasta tua.", "TOOL is a name from the list, a GitHub user/repository, or a folder of yours."),
                 [YES], [("install platformer", "install platformer"), ("install goncalo-floro/easytp-platformer", "install goncalo-floro/easytp-platformer"), ("install .", "install .")]),
@@ -105,7 +107,8 @@ COMMANDS = {
     "app": (5, ("", ""), ("Abrir a app no browser", "Open the app in the browser"), None,
             [(("--port NÚMERO", "--port NUMBER"), ("Porta a usar (8765)", "Port to use (8765)")), (("--no-browser", "--no-browser"), ("Não abrir o browser", "Don't open the browser"))], [("app", "app")]),
     "vars": (5, ("", ""), ("Ver as variáveis que podes usar nos templates", "List the variables you can use in templates"), None, [], []),
-    "help": (5, ("[COMANDO]", "[COMMAND]"), ("Ver esta ajuda, ou a de um comando", "Show this help, or a command's"), None, [], [("help new", "help new")]),
+    "help": (5, ("[COMANDO]", "[COMMAND]"), ("Ver esta ajuda, ou a de um comando ou ferramenta", "Show this help, or a command's or tool's"), None, [],
+             [("help new", "help new"), ("help topdown", "help topdown"), ("help topdown check", "help topdown check")]),
     "version": (5, ("", ""), ("Ver a versão e onde ficam os teus templates", "Show the version and where your templates are kept"), None, [], []),
 }
 GROUPS = [("Criar projetos", "Create projects"), ("Ver templates", "Browse templates"), ("Fazer e gerir os teus templates", "Make and manage your templates"),
@@ -122,7 +125,7 @@ def usage(name):
     return " ".join(x for x in (NAME, name, L(*COMMANDS[name][1])) if x)
 
 
-def show_help(name=None):
+def show_help(name=None, mine=()):
     if name is None:
         print(L("Easy Templates: cria a estrutura de pastas de um projeto a partir de um template.\n",
                 "Easy Templates: create a project's folder structure from a template.\n"))
@@ -130,11 +133,14 @@ def show_help(name=None):
         for i, title in enumerate(GROUPS):
             print("\n" + L(*title))
             table([(" ".join(x for x in (key, L(*c[1])) if x).ljust(26), L(*c[2])) for key, c in COMMANDS.items() if c[0] == i])
+        if mine:
+            print("\n" + L("As tuas ferramentas", "Your tools"))
+            table([((t["id"] + L(" [COMANDO]", " [COMMAND]")).ljust(26), t["name"] + (": " + ", ".join(t["commands"]) if t["commands"] else "")) for t in mine])
         print("\n" + L("Exemplos", "Examples"))
         for key in ("new", "show", "scan"):
             print(f"  {NAME} " + L(*COMMANDS[key][5][-2 if key == "new" else -1]))
-        print("\n" + L(f"Em TEMPLATE podes pôr o código ou o nome que aparece em {NAME} list.\n{NAME} help COMANDO mostra as opções e exemplos de cada um.",
-                       f"For TEMPLATE, use the code or the name shown by {NAME} list.\n{NAME} help COMMAND shows each command's options and examples."))
+        print("\n" + L(f"Em TEMPLATE podes pôr o código ou o nome que aparece em {NAME} list.\n{NAME} help COMANDO mostra as opções e exemplos de cada um.\n{NAME} tools mostra tudo o que as ferramentas fazem.",
+                       f"For TEMPLATE, use the code or the name shown by {NAME} list.\n{NAME} help COMMAND shows each command's options and examples.\n{NAME} tools shows everything the tools can do."))
         return
     _, _, summary, more, options, examples = COMMANDS[name]
     print(L(*summary) + "\n\n" + L("Uso: ", "Usage: ") + usage(name) + (L(" [opções]", " [options]") if options else ""))
@@ -457,25 +463,71 @@ class Cli:
             self.save(template)
 
     # ---------- ferramentas ----------
-    def do_tools(self, a):
+    def known_tools(self):
+        """(verificadas, outras instaladas, se se conseguiu ler a lista). Cada uma com o seu "state"."""
         found, warnings = self.tools.list()
         for warning in warnings:
             print(tr("Não consegui abrir: {what}", what=warning), file=sys.stderr)
-        about = lambda t: (t["id"], t["name"] + (f": {t['description']}" if t["description"] else ""))  # noqa: E731
-        print(L("Instaladas", "Installed") if found else tr("Ainda não tens ferramentas instaladas."))
-        table([about(t) for t in found])
+        mine, online = {t["id"]: t for t in found}, True
         try:
-            left = [t for t in available() if t["id"] not in {f["id"] for f in found}]
+            listed = available()
         except TemplateError:
-            left = []  # sem internet, ou ainda sem lista
-        if left:
-            print("\n" + tr("Para instalar"))
-            table([about(t) for t in left])
-        if found:
-            print("\n" + L(f"{NAME} {found[0]['id']} abre a interface. {NAME} {found[0]['id']} help mostra os comandos.",
-                           f"{NAME} {found[0]['id']} opens its interface. {NAME} {found[0]['id']} help shows its commands."))
-        if not found and not left:
-            print(L(f"Faz a tua com {NAME} new-tool NOME.", f"Make your own with {NAME} new-tool NAME."))
+            listed, online = [], False
+        out = []
+        for t in listed:
+            here = mine.get(t["id"])
+            if here and (here["linked"] or here["source"].lower() == t["repo"].lower()):
+                mine.pop(t["id"])
+                version = L(f"instalada, há a {t['version']}", f"installed, {t['version']} available") if not here["linked"] and t["version"] and newer(t["version"], here["version"]) else L("instalada", "installed")
+                out.append({**t, **here, "repo": t["repo"], "installed": True, "state": L("instalada, é uma pasta tua", "installed, a folder of yours") if here["linked"] else version, "old": t["version"] if "," in version else ""})
+            elif not here:
+                out.append({**t, "installed": False, "state": L("por instalar", "not installed"), "old": ""})
+        rest = [{**t, "installed": True, "old": "", "state": L("uma pasta tua", "a folder of yours") if t["linked"] else L("instalada", "installed") if self.tools.verified(t["id"]) else L("instalada, não verificada", "installed, not verified")} for t in mine.values()]
+        return out, rest, online
+
+    def find_tool(self, tool_id):
+        """Uma ferramenta instalada, ou uma verificada que ainda não o está."""
+        if self.tools.has(tool_id):
+            return {**self.tools.get(tool_id), "installed": True}
+        try:
+            return next(({**t, "installed": False} for t in available() if t["id"] == tool_id), None)
+        except TemplateError:
+            return None  # sem internet
+
+    def do_tools(self, a):
+        if a.tool:
+            tool = self.find_tool(a.tool.lower())
+            if not tool:
+                raise TemplateError(L(f"Não há nenhuma ferramenta “{a.tool}”. Vê as que há com {NAME} tools.", f"There is no “{a.tool}” tool. See them with {NAME} tools."))
+            return self.tool_help(tool)
+        listed, rest, online = self.known_tools()
+
+        def show(title, tools):
+            print(title)
+            if a.short:
+                wide, long = max(len(t["id"]) for t in tools), max(len(t["version"]) for t in tools)
+                return table([(f"{t['id'].ljust(wide)}  {t['version'].ljust(long)}  {t['state']}", t["description"]) for t in tools])
+            for t in tools:
+                print(f"\n  {t['name']} {t['version']}".rstrip() + f"  [{t['state']}]")
+                for line in t["can"] or [t["description"]]:
+                    print(f"    - {line}" if t["can"] else f"    {line}")
+                if t["commands"]:
+                    print("    " + L("Comandos: ", "Commands: ") + ", ".join(t["commands"]))
+                print("    " + (L("Mais: ", "More: ") + f"{NAME} help {t['id']}" if t["installed"] else L("Instalar: ", "Install: ") + f"{NAME} install {t['id']}"))
+        if listed:
+            n, old = sum(t["installed"] for t in listed), [t for t in listed if t["old"]]
+            show(L(f"Ferramentas verificadas: {len(listed)}, {n} {'instalada' if n == 1 else 'instaladas'}", f"Verified tools: {len(listed)}, {n} installed")
+                 + (L(f", {len(old)} com versão nova", f", {len(old)} with a new version") if old else ""), listed)
+        if rest:
+            show(("\n" if listed else "") + (L("Outras que tens", "Others you have") if listed else L("Instaladas", "Installed")), rest)
+        if not online:
+            print(("\n" if rest else "") + L("Sem internet não consigo ler a lista das ferramentas verificadas.", "Without internet I can't read the list of verified tools."))
+        elif not listed and not rest:
+            print(tr("Ainda não tens ferramentas instaladas.") + "\n" + L(f"Faz a tua com {NAME} new-tool NOME.", f"Make your own with {NAME} new-tool NAME."))
+        if any(t["old"] for t in listed):
+            print("\n" + L(f"Para receber as versões novas: {NAME} update", f"To get the new versions: {NAME} update"))
+        if listed:
+            print("\n" + L(f"{NAME} help FERRAMENTA mostra tudo sobre uma. {NAME} FERRAMENTA abre a interface dela.", f"{NAME} help TOOL shows everything about one. {NAME} TOOL opens its interface."))
 
     def do_install(self, a):
         source = self.tools.resolve(a.tool)
@@ -484,7 +536,7 @@ class Cli:
             if not confirm(question, a.yes):
                 return print(L("Não instalei nada.", "Nothing was installed."))
         tool = self.tools.install(source)
-        print(tr("“{name}” instalada", name=tool["name"]) + f" ({tool['version']}). " + L(f"Abre-a com: {NAME} {tool['id']}", f"Open it with: {NAME} {tool['id']}"))
+        print(tr("“{name}” instalada", name=tool["name"]) + f" ({tool['version']}). " + L(f"Abre-a com: {NAME} {tool['id']}. O que faz: {NAME} help {tool['id']}", f"Open it with: {NAME} {tool['id']}. What it does: {NAME} help {tool['id']}"))
 
     def do_update(self, a):
         if a.tool:
@@ -524,13 +576,28 @@ class Cli:
 
     def run_tool(self, tool_id, argv):
         """easytp FERRAMENTA [new NOME ... | help]"""
-        tool = self.tools.get(tool_id)
+        tool = {**self.tools.get(tool_id), "installed": True}
         action = argv.pop(0) if argv else "open"
-        if action in ("help", "--help", "-h") or {"--help", "-h"} & set(argv):
-            return self.tool_help(tool)
+        called = f"{NAME} {tool_id}"
+        if action in ("help", "--help", "-h"):
+            what = argv[0].lower() if argv else None
+            if what and what not in tool["commands"] and tool["commands"]:
+                return self.tools.run(tool_id, ["help", *argv], called)  # o guia completo está na ferramenta
+            return self.tool_help(tool, what)
+        if {"--help", "-h"} & set(argv):
+            return self.tool_help(tool, action if action in tool["commands"] else None)
+        if action in ("--version", "-v", "version"):
+            return print(f"{tool['name']} {tool['version']}")
         p = Parser()
         if action == "open" or action == "--no-browser":
             return self.do_app(argparse.Namespace(port=8765, no_browser=action == "--no-browser"), tool_id)
+        own = tool["commands"].get(action)
+        if own and (action != "new" or argv and (argv[0].lower().endswith((".json", ".png", ".jpg", ".jpeg")) or own["folder"] and os.path.isdir(argv[0]))):
+            if not tool["linked"] and not self.tools.verified(tool_id):
+                raise TemplateError(L(f"Só corro comandos de ferramentas verificadas, e não sei se esta cópia o é. Se está em {NAME} tools, corre {NAME} install {tool_id}.",
+                                      f"I only run commands from verified tools, and I can't tell if this copy is one. If it's in {NAME} tools, run {NAME} install {tool_id}."))
+            sys.stdout.flush()
+            return self.tools.run(tool_id, [action, *argv], called)
         if action != "new":
             raise TemplateError(L(f"“{tool_id}” não tem o comando “{action}”. Vê os que há com {NAME} {tool_id} help.",
                                   f"“{tool_id}” has no “{action}” command. See them with {NAME} {tool_id} help."))
@@ -565,19 +632,50 @@ class Cli:
             from .server import open_folder
             open_folder(result["path"])
 
-    def tool_help(self, tool):
-        print(tool["name"] + (f": {tool['description']}" if tool["description"] else "") + "\n")
-        table([(f"{NAME} {tool['id']}", L("Abrir a interface", "Open the interface")),
-               (f"{NAME} {tool['id']} new {L('NOME', 'NAME')} [{L('opções', 'options')}]", L("Criar um projeto", "Create a project"))])
+    def tool_help(self, tool, command=None):
+        me, commands = f"{NAME} {tool['id']}", tool["commands"]
+        if command and command not in commands and command != "new":
+            raise TemplateError(L(f"“{tool['id']}” não tem o comando “{command}”. Vê os que há com {NAME} help {tool['id']}.", f"“{tool['id']}” has no “{command}” command. See them with {NAME} help {tool['id']}."))
+        if command in commands:
+            c = commands[command]
+            print(c["about"] + "\n\n" + L("Uso: ", "Usage: ") + " ".join(x for x in (me, command, c["use"]) if x) + (L(" [opções]", " [options]") if c["options"] else ""))
+            if c["more"]:
+                print("\n" + c["more"])
+            if c["options"]:
+                print("\n" + L("Opções", "Options"))
+                table(c["options"])
+            if c["examples"]:
+                print("\n" + L("Exemplos", "Examples"))
+                print("\n".join(f"  {me} {e}" for e in c["examples"]))
+            if command == "new" and tool["installed"]:
+                print("\n" + L(f"{me} new NOME cria um projeto com um exemplo. As opções estão em {NAME} help {tool['id']}.", f"{me} new NAME creates a project with an example. Its options are in {NAME} help {tool['id']}."))
+            if not tool["installed"]:
+                print("\n" + L("Para instalar: ", "To install: ") + f"{NAME} install {tool['id']}")
+            return
+        print(f"{tool['name']} {tool['version']}".rstrip() + ("" if tool["installed"] else L("  [por instalar]", "  [not installed]")) + (f"\n{tool['description']}" if tool["description"] else ""))
+        if tool["can"]:
+            print("\n" + L("O que dá para fazer", "What you can do"))
+            print("\n".join(f"  - {c}" for c in tool["can"]))
+        if commands:
+            print("\n" + L("Comandos", "Commands"))
+            table([(" ".join(x for x in (key, c["use"]) if x), c["about"]) for key, c in commands.items()])
+        if not tool["installed"]:
+            return print("\n" + L("Para instalar", "To install") + f"\n  {NAME} install {tool['id']}\n\n" + L("Código", "Code") + f": https://github.com/{tool['repo']}")
+        print("\n" + L("Com o Easy Templates", "With Easy Templates"))
+        table([(me, L("Abrir a interface", "Open the interface")), (f"{me} new {L('NOME', 'NAME')} [{L('opções', 'options')}]", L("Criar um projeto com um exemplo", "Create a project with an example"))])
         rows = [(L(*IN), L("Pasta onde criar", "Where to create it")), ("--desc " + L("TEXTO", "TEXT"), tr("Descrição do projeto")),
                 ("--base", ", ".join(tool["bases"])), ("--git", tr("Iniciar repositório Git")), ("--open", L("Abrir a pasta no fim", "Open the folder when done")),
                 ("--dry-run", L("Mostrar o que ia criar, sem criar nada", "Show what would be created, without creating it"))]
         for o in tool["options"]:
             on = o["default"] is True
             flag = "--" + ("no-" if on else "") + o["id"] + {"bool": "", "text": " " + L("TEXTO", "TEXT"), "number": " " + L("NÚMERO", "NUMBER"), "choice": " " + "|".join(o.get("choices", {}))}[o["type"]]
-            rows.append((flag, (L("Sem: ", "Without: ") if on else "") + o["name"] + ("" if o["type"] == "bool" or o["default"] == "" else f" ({o['default']})")))
-        print("\n" + L("Opções", "Options"))
+            rows.append((flag, (L("Desligar: ", "Turn off: ") if on else "") + o["name"] + ("" if o["type"] == "bool" or o["default"] == "" else f" ({o['default']})")))
+        print("\n" + L("Opções de new NOME", "Options for new NAME"))
         table(rows)
+        if commands:
+            first = next(iter(commands))
+            print("\n" + L("Mais ajuda", "More help"))
+            table([(f"{me} help {first}", L("as opções e exemplos de um comando", "one command's options and examples")), (f"{me} help {L('guia', 'guide')}", L("o guia completo", "the full guide"))])
 
     def do_app(self, a, tool=None):
         from .server import make_server
@@ -604,8 +702,11 @@ class Cli:
 
     def do_help(self, a):
         if a.command and a.command not in COMMANDS:
-            raise TemplateError(unknown(a.command))
-        show_help(a.command)
+            tool = self.find_tool(a.command.lower())
+            if not tool:
+                raise TemplateError(unknown(a.command))
+            return self.tool_help(tool, a.sub)
+        show_help(a.command, [] if a.command else self.tools.list()[0])
 
     def do_version(self, a):
         print(f"Easy Templates {__version__}\n" + L("Os teus templates: ", "Your templates: ") + self.store.dirs["mine"])
@@ -682,6 +783,10 @@ def parser_for(name):
         p.add_argument("--no-browser", action="store_true")
     elif name == "help":
         p.add_argument("command", nargs="?")
+        p.add_argument("sub", nargs="?")
+    elif name == "tools":
+        p.add_argument("tool", nargs="?")
+        p.add_argument("--short", action="store_true")
     return p
 
 
@@ -705,14 +810,21 @@ def main(argv=None, store=None):
         if name not in COMMANDS:
             cli = Cli(store)
             if not cli.tools.has(name):
+                ready = cli.find_tool(name.lower())
+                if ready:
+                    text = L(f"A ferramenta “{ready['name']}” ainda não está instalada.", f"The “{ready['name']}” tool isn't installed yet.")
+                    if not interactive() or not confirm(text + L(" Instalar agora?", " Install it now?")):
+                        raise TemplateError(L(f"Para a instalar: {NAME} install {ready['id']}", f"To install it: {NAME} install {ready['id']}") if interactive() else text + L(f" Instala-a com {NAME} install {ready['id']}.", f" Install it with {NAME} install {ready['id']}."))
+                    name = ready["id"]
+                    cli.do_install(argparse.Namespace(tool=name, yes=True))
+            if not cli.tools.has(name):
                 near = difflib.get_close_matches(name.lower(), [t["id"] for t in cli.tools.list()[0]], 1, 0.6)
                 raise TemplateError(L(f"O comando “{name}” não existe. Querias dizer {near[0]}?", f"There is no command “{name}”. Did you mean {near[0]}?") if near else unknown(name))
             try:
-                cli.run_tool(name, argv)
+                return cli.run_tool(name, argv) or 0
             except Usage:
                 print(L(f"Não percebi esse comando. Vê as opções com {NAME} {name} help.", f"I didn't understand that command. See the options with {NAME} {name} help."), file=sys.stderr)
                 return 2
-            return 0
         if "--help" in argv or "-h" in argv:
             name, argv = "help", [name]
         try:
