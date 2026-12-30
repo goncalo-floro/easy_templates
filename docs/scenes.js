@@ -63,6 +63,28 @@ const Scenes = (() => {
     g.restore();
   }
 
+  // ---------- top-down: um herói dá a volta à aldeia, luta e abre o baú ----------
+  const TOWN = ["TTTTTTTTTTTTTTTTTTTTT", "T...HHHH.........T..T", "T...HHHH......wwww..T", "T...hDhh......wwww..T", "T.f..p.....f..wwww..T", "T....p..............T", "T....ppppppppppppp..T", "T..f.p.....f.....p..T", "T....p...........p.fT", "T....ppppppppppppp..T", "T..f................T", "TTTTTTTTTTTTTTTTTTTTT"];
+  const WALK = [[5, 4], [5, 6], [17, 6], [17, 9], [5, 9], [5, 4]], FACE = ["..kkkk..", ".krrrrk.", ".krrrrk.", ".kssssk.", "..kssk..", ".kyyyyk.", ".skyyks.", "..b..b.."], TINT = { k: "#2b2238", r: "#b5452c", s: "#ffd9a8", y: "#ffc933", b: "#2b2238" };
+  function topdown(g, t) {
+    const S = 16, now = t % 12, speed = 3.6; g.save(); g.translate(-8, -6); g.fillStyle = "#7ec850"; g.fillRect(0, 0, 336, 192);
+    const tree = (x, y) => { g.fillStyle = "#6b4226"; g.fillRect(x + 6, y + 10, 4, 6); g.fillStyle = "#1f7a3d"; box(g, x, y - 3, 16, 15, 7); g.fillStyle = "#35a552"; box(g, x + 2, y - 2, 10, 8, 4); };
+    TOWN.forEach((row, y) => [...row].forEach((c, x) => { const X = x * S, Y = y * S; if (c === "p" || c === "D") { g.fillStyle = "#e3c184"; g.fillRect(X, Y, S, S); g.fillStyle = "#cfa968"; g.fillRect(X + 4 + x % 3 * 3, Y + 5, 3, 2); } else if (c === "w") { g.fillStyle = "#3f9fe0"; g.fillRect(X, Y, S, S); g.fillStyle = "#9bd6fb"; g.fillRect(X + (Math.floor(t * 2) + x * 5 + y * 3) % 12, Y + 7, 4, 1.5); } else if (c === "f") { const n = Math.sin(t * 2 + x) > 0 ? 0 : 1; g.fillStyle = x % 2 ? "#fff" : "#ff8fc7"; g.fillRect(X + 6, Y + 5 + n, 4, 4); g.fillStyle = "#ffc933"; g.fillRect(X + 7, Y + 6 + n, 2, 2); } else if ((x * 7 + y * 5) % 6 === 0) { g.fillStyle = "#68b33f"; g.fillRect(X + 5, Y + 8, 2, 3); g.fillRect(X + 8, Y + 7, 2, 4); } }));
+    g.fillStyle = "#f1dfb8"; g.fillRect(64, 44, 64, 20); g.fillStyle = "#c9452f"; g.fillRect(60, 14, 72, 32); g.fillStyle = "#a03322"; [22, 30, 38].forEach(y => g.fillRect(60, y, 72, 2)); g.fillStyle = "#5c3820"; g.fillRect(82, 48, 12, 16); g.fillStyle = "#6fc3ee"; g.fillRect(104, 49, 12, 9);
+    // por onde vai: para a lutar no caminho de cima e a abrir o baú no de baixo
+    const turn = 3.6, open = 7.95, went = (now < turn ? now : now < turn + 0.9 ? turn : now < open + 0.9 ? now - 0.9 : now < open + 2 ? open : now - 2) * speed; let left = went, hx = WALK[0][0], hy = WALK[0][1], dir = 0;
+    for (let i = 1; i < WALK.length && left > 0; i++) { const [a, b] = WALK[i - 1], [c, d] = WALK[i], long = Math.abs(c - a) + Math.abs(d - b), f = Math.min(1, left / long); hx = a + (c - a) * f; hy = b + (d - b) * f; dir = Math.sign(c - a); left -= long; }
+    const slime = 5 + turn * speed - 2 + 1.5, hit = now - turn - 0.35;
+    [[5, 5.5], [8, 6], [10, 6], [17, 7.5], [15, 9], [13, 9]].forEach(([x, y], i) => { let away = 0, l = went; for (let n = 1; n < WALK.length; n++) { const [a, b] = WALK[n - 1], [c, d] = WALK[n], long = Math.abs(c - a) + Math.abs(d - b), on = (c === a ? x === a : y === b) && (x - a) * (x - c) <= 0 && (y - b) * (y - d) <= 0; if (on) { away = l - Math.abs(x - a) - Math.abs(y - b); break; } l -= long; } if (away > -0.4) return; const w = Math.abs(Math.cos(t * 4 + i)) * 4 + 1; g.fillStyle = "#b8620a"; box(g, x * S + 8 - w - 1, y * S + 2, w * 2 + 2, 12, 5); g.fillStyle = "#ffd23f"; box(g, x * S + 8 - w, y * S + 3, w * 2, 10, 5); });
+    if (hit < 0) { const j = Math.abs(Math.sin(t * 5)) * 3; g.fillStyle = "#5b3df5"; box(g, slime * S + 1, 98 - j, 14, 12 + j, 6); g.fillStyle = "#fff"; g.fillRect(slime * S + 4, 102 - j, 3, 4); g.fillRect(slime * S + 9, 102 - j, 3, 4); } else if (hit < 0.45) { g.fillStyle = `rgb(255 255 255 / ${1 - hit / 0.45})`; for (let i = 0; i < 8; i++) g.fillRect(slime * S + 7 + Math.cos(i * 0.8) * hit * 50, 103 + Math.sin(i * 0.8) * hit * 50, 3, 3); }
+    const lid = ease((now - open - 1.1) / 0.3), cx = 8 * S, cy = 8 * S - 3; g.fillStyle = "#7a4a22"; box(g, cx, cy + 4, 16, 11, 2); g.fillStyle = "#a8682f"; box(g, cx, cy - lid * 4, 16, 6, 2); g.fillStyle = "#ffc933"; g.fillRect(cx + 7, cy + 4, 3, 4);
+    if (lid > 0) { const up = bounce((now - open - 1.2) / 0.5); if (now < open + 2.4) { g.save(); g.translate(cx + 8, cy - 6 - up * 8); g.scale(up, up); g.fillStyle = "#ff8fc7"; g.beginPath(); g.moveTo(0, -7); g.lineTo(6, 0); g.lineTo(0, 7); g.lineTo(-6, 0); g.fill(); g.restore(); } }
+    const still = now >= turn && now < turn + 0.9 || now >= open + 0.9 && now < open + 2 || went >= 35, step = still ? 0 : Math.floor(t * 9) % 2, px = hx * S, py = hy * S - 4 - step; g.fillStyle = "rgb(20 40 20 / .25)"; box(g, px + 2, hy * S + 11, 12, 4, 2);
+    FACE.forEach((row, y) => [...row].forEach((c, x) => { if (c === ".") return; g.fillStyle = TINT[y === 3 && (x === 3 + dir || x === 4 + dir + (dir ? 0 : 0)) ? "k" : c]; g.fillRect(px + x * 2, py + y * 2.2, 2.1, 2.3); }));
+    const cut = (now - turn - 0.2) / 0.3; if (cut > 0 && cut < 1) { g.strokeStyle = `rgb(255 255 255 / ${1 - cut * 0.6})`; g.lineWidth = 3; g.beginPath(); g.arc(px + 12, py + 9, 15, -1.3, -1.3 + cut * 2.6); g.stroke(); }
+    TOWN.forEach((row, y) => [...row].forEach((c, x) => c === "T" && tree(x * S, y * S))); g.restore();
+  }
+
   // ---------- qualquer outra: uma pasta de onde sai um projeto ----------
   function other(g, t, id) {
     const seed = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7), at = n => PAPER[(seed + n) % PAPER.length], sky = g.createLinearGradient(0, 0, 320, 180); sky.addColorStop(0, mix(at(0), "#1f1147", 0.35)); sky.addColorStop(1, at(1)); g.fillStyle = sky; g.fillRect(0, 0, 320, 180);
@@ -71,7 +93,7 @@ const Scenes = (() => {
     for (let i = 0; i < 6; i++) { const p = bounce((now - 0.3 - i * 0.22) / 0.9) * (1 - ease((now - 4.9) / 0.8)); if (p <= 0) continue; const x = 160 + (i - 2.5) * 44 * p, y = 118 - p * (58 + (i % 2) * 20) + Math.sin(t * 2 + i) * 3; g.save(); g.translate(x, y); g.rotate((i - 2.5) * 0.12 * p + Math.sin(t + i) * 0.05); g.fillStyle = i % 3 === 1 ? at(i) : "#fff"; if (i % 3 === 2) { g.beginPath(); g.arc(0, 0, 14 * p, 0, 7); g.fill(); } else box(g, -13 * p, -16 * p, 26 * p, 32 * p, 4); g.fillStyle = "#1f1147"; g.globalAlpha = 0.6; if (i % 3 === 0) [-8, -2, 4].forEach((d, n) => box(g, -8 * p, d * p, (n === 2 ? 9 : 16) * p, 3 * p, 1)); g.restore(); }
     g.fillStyle = at(2); g.beginPath(); g.moveTo(96, 104); g.lineTo(224, 104); g.lineTo(216, 156); g.lineTo(104, 156); g.closePath(); g.fill(); g.fillStyle = "rgb(255 255 255 / .35)"; box(g, 140, 122, 40, 6, 3);
   }
-  const KNOWN = { platformer, sites, scribble };
+  const KNOWN = { platformer, sites, scribble, topdown };
 
   /** Uma cena num canvas. Só anda enquanto se vê, e fica parada para quem não quer movimento. */
   function scene(id) {
