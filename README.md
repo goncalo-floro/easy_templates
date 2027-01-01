@@ -13,7 +13,7 @@ Cria a estrutura de pastas de um projeto num instante: escolhes um template, dá
 | **No browser** | [Abre o site](https://goncalo-floro.github.io/easy_templates/). Não instalas nada, e os ficheiros não saem do teu computador |
 | **No Windows** | [Descarrega a aplicação](https://github.com/goncalo-floro/easy_templates/releases/latest), extrai o zip e abre o `Easy Templates.exe`. Depois é só carregar em **Procurar atualizações** |
 | **No terminal** | Instala o comando `easytp`, aqui em baixo |
-| **No Claude** | Nos plugins, em **Add > Add marketplace**, escreve `goncalo-floro/easy-templates-tools`. Junta o **Easy Templates** e diz o que queres fazer: o Claude escolhe a ferramenta. Ou junta [só as que quiseres](https://github.com/goncalo-floro/easy-templates-tools#no-claude) |
+| **No Claude** | [Instala o plugin](https://claude.ai/customize/plugins/id/3f172d71-ce53-4c08-87a3-f5f084d9b496%40anthropic-plugin-directory?via=directory) e diz o que queres fazer: o Claude escolhe a ferramenta. Ou junta [só as que quiseres](https://github.com/goncalo-floro/easy-templates-tools#no-claude) |
 | **Com Python** | Descarrega o código e corre `python main.py` |
 
 ## No terminal
